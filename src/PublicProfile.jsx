@@ -8,12 +8,11 @@ export default function PublicProfile({ handle, onBack, onRace }) {
     <div className="public-profile">
       <div className="page-heading profile-masthead">
         <div>
-          <p className="profile-kicker">KEYSMASH / Performance ledger</p>
           <h1 tabIndex={-1}>
             {state.profile ? `@${state.profile.handle}` : "Public profile."}
           </h1>
         </div>
-        <button className="brutal-btn" onClick={onBack}>
+        <button className="button" onClick={onBack}>
           Start typing
         </button>
       </div>
@@ -25,7 +24,7 @@ export default function PublicProfile({ handle, onBack, onRace }) {
         <section className="state-panel" role="alert">
           <h2>Profile could not load.</h2>
           <p>Check your connection and try again.</p>
-          <button className="brutal-btn" onClick={retry}>
+          <button className="button" onClick={retry}>
             Retry profile
           </button>
         </section>

@@ -1,178 +1,149 @@
 import { useMemo } from "react";
-import LineChart, { chartScales } from "./LineChart.jsx";
+import LineChart from "./LazyLineChart.jsx";
+import { chartColor, chartScales } from "./chartTheme.js";
+import useColorScheme from "./useColorScheme.js";
+import { paceStory, smoothPace } from "./chartMath.js";
 
 const EMPTY = [];
+const timed = (samples) =>
+  (Array.isArray(samples) ? samples : EMPTY).filter((sample) =>
+    Number.isFinite(sample?.second),
+  );
+const at = (series, x) => series.find((point) => point.x === x)?.y;
+const nearest = (series, x) =>
+  series.reduce(
+    (best, point) =>
+      Math.abs(point.x - x) < Math.abs((best?.x ?? Infinity) - x)
+        ? point
+        : best,
+    null,
+  );
+const plural = (count) => `${count} ${count === 1 ? "mistake" : "mistakes"}`;
 
 export default function PaceChart({
   samples = EMPTY,
   comparison = EMPTY,
-  label = "WPM over time",
-  kind = "pace",
   comparisonLabel = "Previous best",
-  showRaw = false,
 }) {
-  const history = kind === "history";
-  const points = useMemo(
-    () =>
-      (Array.isArray(samples) ? samples : EMPTY).filter((s) =>
-        Number.isFinite(s?.second),
-      ),
-    [samples],
-  );
-  const pbPoints = useMemo(
-    () =>
-      (Array.isArray(comparison) ? comparison : EMPTY).filter((s) =>
-        Number.isFinite(s?.second),
-      ),
-    [comparison],
-  );
-  const hasRaw =
-    showRaw && !history && points.some((point) => Number.isFinite(point.raw));
-  const data = useMemo(
-    () => ({
-      labels: history ? points.map((p) => p.label) : undefined,
+  const scheme = useColorScheme();
+  const points = useMemo(() => timed(samples), [samples]);
+  const others = useMemo(() => timed(comparison), [comparison]);
+  const series = useMemo(() => {
+    const net = smoothPace(points);
+    // Runs saved before mistakes were timed have none to mark.
+    const mistakes = points
+      .map((point, index) => ({
+        x: point.second,
+        count: point.missed - (points[index - 1]?.missed ?? 0),
+      }))
+      .filter(({ count }) => count > 0)
+      .map(({ x, count }) => ({
+        x,
+        count,
+        y: at(net, x) ?? net[0]?.y ?? null,
+      }));
+    return {
+      net,
+      other: smoothPace(others),
+      mistakes,
+    };
+  }, [points, others]);
+  const { net, other, mistakes } = series;
+  const data = useMemo(() => {
+    const line = { pointRadius: 0, spanGaps: false };
+    return {
       datasets: [
-        ...(hasRaw
-          ? [
-              {
-                label: "Raw WPM",
-                data: points.map((p) => ({
-                  x: p.second,
-                  y: Number.isFinite(p.raw) ? p.raw : null,
-                })),
-                borderDash: [2, 3],
-                borderWidth: 2,
-                pointRadius: points.map((point, index) =>
-                  Number.isFinite(point.raw) &&
-                  !Number.isFinite(points[index - 1]?.raw) &&
-                  !Number.isFinite(points[index + 1]?.raw)
-                    ? 3
-                    : 0,
-                ),
-                spanGaps: false,
-              },
-            ]
-          : []),
-        ...(pbPoints.length
-          ? [
-              {
-                label: comparisonLabel,
-                data: pbPoints.map((p) => ({
-                  x: p.second,
-                  y: Number.isFinite(p.net) ? p.net : null,
-                })),
-                borderDash: [6, 5],
-                borderWidth: 2,
-                pointRadius: pbPoints.map((point, index) =>
-                  Number.isFinite(point.net) &&
-                  !Number.isFinite(pbPoints[index - 1]?.net) &&
-                  !Number.isFinite(pbPoints[index + 1]?.net)
-                    ? 3
-                    : 0,
-                ),
-              },
-            ]
-          : []),
         {
-          label: history ? "Daily average" : showRaw ? "Net WPM" : "This run",
-          data: points.map((p) => ({
-            x: p.second,
-            y: Number.isFinite(p.net) ? p.net : null,
-          })),
-          spanGaps: false,
-          pointRadius: history
-            ? 3
-            : points.map((point, index) =>
-                Number.isFinite(point.net) &&
-                !Number.isFinite(points[index - 1]?.net) &&
-                !Number.isFinite(points[index + 1]?.net)
-                  ? 3
-                  : 0,
-              ),
+          ...line,
+          label: "Mistakes",
+          data: mistakes,
+          showLine: false,
+          pointStyle: "crossRot",
+          pointRadius: 5,
+          pointHoverRadius: 6,
+          pointBorderWidth: 2,
+          pointBorderColor: chartColor("--danger"),
         },
-      ],
-    }),
-    [points, pbPoints, comparisonLabel, history, hasRaw, showRaw],
-  );
-  const scales = useMemo(
-    () =>
-      chartScales(
         {
-          type: "linear",
-          min: 0,
-          max: Math.max(
-            1,
-            ...points.map((p) => p.second),
-            ...pbPoints.map((p) => p.second),
-          ),
-          ticks: {
-            callback: (value) =>
-              history
-                ? points.find((p) => p.second === value)?.label?.slice(5) || ""
-                : `${Number(Number(value).toFixed(1))}s`,
-          },
-          ...(history
-            ? {
-                afterBuildTicks: (axis) => {
-                  const step = Math.max(1, Math.ceil(points.length / 5));
-                  axis.ticks = points
-                    .filter((_, i) => i % step === 0 || i === points.length - 1)
-                    .map((p) => ({ value: p.second }));
-                },
-              }
-            : {}),
+          ...line,
+          label: "Speed",
+          data: net,
+          borderWidth: 2.5,
+          fill: "origin",
+          backgroundColor: `${chartColor("--accent")}14`,
         },
-        Math.max(
-          20,
-          Math.ceil(
-            Math.max(
-              0,
-              ...points.map((p) => (Number.isFinite(p.net) ? p.net : 0)),
-              ...pbPoints.map((p) => (Number.isFinite(p.net) ? p.net : 0)),
-              ...(hasRaw
-                ? points.filter((p) => Number.isFinite(p.raw)).map((p) => p.raw)
-                : []),
-            ) / 20,
-          ) * 20,
-        ),
-      ),
-    [points, pbPoints, history, hasRaw],
-  );
+        {
+          ...line,
+          label: comparisonLabel,
+          data: other,
+          borderColor: chartColor("--text"),
+          borderDash: [6, 5],
+          borderWidth: 1.5,
+        },
+      ].filter((set) => set.data.some((point) => point.y !== null)),
+    };
+  }, [net, other, mistakes, comparisonLabel, scheme]);
+  const scales = useMemo(() => {
+    const highest = Math.max(
+      0,
+      ...[...net, ...other].map((point) => point.y ?? 0),
+    );
+    return chartScales(
+      {
+        type: "linear",
+        min: 0,
+        max: Math.max(1, ...[...net, ...other].map((point) => point.x)),
+        ticks: { callback: (value) => `${Number(value.toFixed(1))}s` },
+      },
+      { min: 0, max: Math.max(20, Math.ceil((highest + 2) / 20) * 20) },
+    );
+  }, [net, other, scheme]);
   const tooltip = useMemo(
     () => ({
       title: (items) =>
-        history
-          ? points.find((p) => p.second === items[0]?.parsed.x)?.label || ""
-          : `${Number(items[0]?.parsed.x.toFixed(2))}s`,
-      label: (item) => `${item.dataset.label}: ${item.parsed.y} WPM`,
+        items.length ? `${Number(items[0].parsed.x.toFixed(1))}s` : "",
+      beforeBody: (items) => {
+        const x = items[0]?.parsed.x;
+        if (x === undefined) return [];
+        const now = nearest(net, x)?.y;
+        const then = nearest(other, x)?.y;
+        const missed = mistakes.find((mistake) => mistake.x === x)?.count;
+        return [
+          Number.isFinite(now) && `${now} words a minute`,
+          Number.isFinite(then) && `${comparisonLabel} ${then}`,
+          missed && plural(missed),
+        ].filter(Boolean);
+      },
+      label: () => [],
     }),
-    [points, history],
+    [net, other, mistakes, comparisonLabel],
   );
 
   if (!points.length)
     return (
       <p className="empty-copy">
-        {history
-          ? "Complete a test to start your progress chart."
-          : "This run has no pace samples. Complete another test to record a curve."}
+        This test has no speed details. New tests record them.
       </p>
     );
   return (
     <figure className="pace-chart">
       <figcaption className="chart-heading">
-        <h3>{label}</h3>
+        <div>
+          <h3>Speed during the test</h3>
+          <p className="muted">{paceStory(net)}</p>
+        </div>
         <div className="chart-legend">
           <span>
-            <i /> {history ? "Daily average" : showRaw ? "Net WPM" : "This run"}
+            <i /> Speed
           </span>
-          {hasRaw && (
-            <span>
-              <i className="dotted" /> Raw WPM
-            </span>
-          )}
-          {pbPoints.length > 0 && (
+          {other.length > 0 && (
             <span>
               <i className="dashed" /> {comparisonLabel}
+            </span>
+          )}
+          {mistakes.length > 0 && (
+            <span>
+              <b aria-hidden="true">×</b> Mistakes
             </span>
           )}
         </div>
@@ -181,60 +152,49 @@ export default function PaceChart({
         data={data}
         scales={scales}
         tooltip={tooltip}
-        label={`${label}. ${points.length} recorded ${history ? "days" : "intervals"}. Measurements are available below.`}
+        height={260}
+        label={`Speed during the test, in words a minute. ${paceStory(net)} Every second is listed below.`}
       />
-      {showRaw && !history && !hasRaw && (
-        <p className="muted">Raw WPM samples are unavailable for this run.</p>
-      )}
       <details className="sample-details">
-        <summary>
-          {history ? "View daily averages" : "View pace measurements"}
-        </summary>
+        <summary>See every second</summary>
         <div
           className="table-scroll"
           tabIndex={0}
           role="region"
-          aria-label={history ? "Daily averages" : "Pace measurements"}
+          aria-label="Speed by second"
         >
           <table>
             <thead>
               <tr>
-                <th scope="col">{history ? "Date" : "Seconds"}</th>
-                <th scope="col">{history ? "Average WPM" : "Net WPM"}</th>
-                {!history && <th scope="col">Raw WPM</th>}
+                <th scope="col">Second</th>
+                <th scope="col">Words a minute</th>
+                {mistakes.length > 0 && <th scope="col">Mistakes</th>}
+                {others.length > 0 && <th scope="col">{comparisonLabel}</th>}
               </tr>
             </thead>
             <tbody>
-              {points.map((p) => (
-                <tr key={p.second}>
-                  <td>{history ? p.label : Number(p.second.toFixed(2))}</td>
-                  <td>{Number.isFinite(p.net) ? p.net : "Unavailable"}</td>
-                  {!history && (
-                    <td>{Number.isFinite(p.raw) ? p.raw : "Unavailable"}</td>
+              {points.map((point) => (
+                <tr key={point.second}>
+                  <td>{Number(point.second.toFixed(1))}</td>
+                  <td>
+                    {Number.isFinite(point.net) ? point.net : "Unavailable"}
+                  </td>
+                  {mistakes.length > 0 && (
+                    <td>
+                      {mistakes.find(({ x }) => x === point.second)?.count ?? 0}
+                    </td>
+                  )}
+                  {others.length > 0 && (
+                    <td>
+                      {others.findLast(
+                        ({ second }) => second <= point.second + 0.5,
+                      )?.net ?? ""}
+                    </td>
                   )}
                 </tr>
               ))}
             </tbody>
           </table>
-          {pbPoints.length > 0 && (
-            <table>
-              <caption>{comparisonLabel}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Seconds</th>
-                  <th scope="col">Net WPM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pbPoints.map((point) => (
-                  <tr key={point.second}>
-                    <td>{Number(point.second.toFixed(2))}</td>
-                    <td>{point.net}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
         </div>
       </details>
     </figure>

@@ -1,5 +1,8 @@
 import { useId, useMemo, useState } from "react";
-import LineChart, { chartScales } from "./LineChart.jsx";
+import LineChart from "./LazyLineChart.jsx";
+import { chartScales } from "./chartTheme.js";
+import useColorScheme from "./useColorScheme.js";
+import { axisRange } from "./chartMath.js";
 import { formatMode } from "./history.js";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -8,6 +11,15 @@ const ranges = [
   { weeks: 26, label: "6 months" },
   { weeks: 52, label: "1 year" },
 ];
+
+const shortWeek = (week) =>
+  week
+    ? new Date(`${week}T00:00:00Z`).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        timeZone: "UTC",
+      })
+    : "";
 
 function currentUtcWeek() {
   const date = new Date();
@@ -18,6 +30,7 @@ function currentUtcWeek() {
 
 export default function ProfileImprovement({ modes, trends }) {
   const id = useId();
+  const scheme = useColorScheme();
   const [chosenMode, setChosenMode] = useState("");
   const [weeks, setWeeks] = useState(12);
   const mode =
@@ -39,20 +52,7 @@ export default function ProfileImprovement({ modes, trends }) {
     });
   }, [trends, mode, weeks, currentWeek]);
   const measured = buckets.filter((bucket) => bucket.value);
-  const latest = buckets.findLastIndex((bucket) => bucket.value);
-  const ceiling = Math.max(
-    10,
-    Math.ceil(
-      Math.max(
-        0,
-        ...measured.map((bucket) => Number(bucket.value.average_wpm)),
-      ) / 10,
-    ) * 10,
-  );
   const data = useMemo(() => {
-    const palette = getComputedStyle(document.documentElement);
-    const ink = palette.getPropertyValue("--ink").trim();
-    const accent = palette.getPropertyValue("--accent").trim();
     return {
       labels: buckets.map((bucket) => bucket.week),
       datasets: [
@@ -61,54 +61,67 @@ export default function ProfileImprovement({ modes, trends }) {
           data: buckets.map((bucket) =>
             bucket.value ? Number(bucket.value.average_wpm) : null,
           ),
-          stepped: "before",
           spanGaps: false,
           borderWidth: 2,
-          pointStyle: "rect",
-          pointRadius: buckets.map((_, index) => (index === latest ? 5 : 3)),
-          pointBackgroundColor: buckets.map((_, index) =>
-            index === latest ? accent : ink,
-          ),
-          pointBorderColor: ink,
-          pointBorderWidth: 1,
+          pointRadius: 4,
+          pointHoverRadius: 6,
         },
       ],
     };
-  }, [buckets, latest]);
+  }, [buckets]);
   const scales = useMemo(
-    () => chartScales({ type: "category" }, ceiling),
-    [ceiling],
+    () =>
+      chartScales(
+        {
+          type: "category",
+          ticks: { callback: (index) => shortWeek(buckets[index]?.week) },
+        },
+        axisRange(
+          measured.length
+            ? measured.map((bucket) => Number(bucket.value.average_wpm))
+            : [0],
+        ),
+      ),
+    [buckets, scheme],
   );
   const tooltip = useMemo(
     () => ({
-      title: (items) => `Week starting ${items[0]?.label} (UTC)`,
+      title: (items) => `Week of ${shortWeek(items[0]?.label)}`,
       label: (item) =>
-        `${item.parsed.y} WPM / ${buckets[item.dataIndex].value?.run_count ?? 0} runs`,
+        `${item.parsed.y} words a minute over ${buckets[item.dataIndex].value?.run_count ?? 0} ${buckets[item.dataIndex].value?.run_count === 1 ? "test" : "tests"}`,
     }),
     [buckets],
   );
+  const first = Math.round(Number(measured[0]?.value.average_wpm));
+  const latest = Math.round(Number(measured.at(-1)?.value.average_wpm));
+  const story =
+    measured.length < 2
+      ? "Each dot is one week. Higher is faster."
+      : latest === first
+        ? `Holding at about ${latest} words a minute.`
+        : `Now about ${latest} words a minute, ${latest > first ? "up" : "down"} from ${first}.`;
   const range = ranges.find((entry) => entry.weeks === weeks).label;
 
   return (
     <section className="profile-improvement" aria-labelledby={`${id}-heading`}>
       <div className="section-heading">
-        <h2 id={`${id}-heading`}>Weekly average WPM.</h2>
-        <p>Compare one practiced mode at a time.</p>
+        <h2 id={`${id}-heading`}>Speed each week.</h2>
+        {measured.length > 0 && <p>{story}</p>}
       </div>
       {trends == null ? (
         <p className="empty-copy">
-          Weekly pace data is unavailable for this profile. Reload the page to
+          Weekly speeds are unavailable for this profile. Reload the page to
           request it again.
         </p>
       ) : modes.length === 0 ? (
         <p className="empty-copy">
-          Complete a cloud-saved run to begin your improvement record.
+          Speeds appear here after the first test saved online.
         </p>
       ) : (
         <>
           <div className="improvement-controls">
             <label htmlFor={`${id}-mode`}>
-              Practiced mode
+              Test type
               <select
                 id={`${id}-mode`}
                 value={mode}
@@ -137,15 +150,10 @@ export default function ProfileImprovement({ modes, trends }) {
               ))}
             </div>
           </div>
-          <p className="profile-data-note" role="status" aria-live="polite">
-            {formatMode(mode)} / {range} / {measured.length} measured{" "}
-            {measured.length === 1 ? "week" : "weeks"}. Weeks start Monday at
-            00:00 UTC; the current week is included.
-          </p>
           {measured.length === 0 ? (
             <p className="empty-copy">
-              No cloud runs in this mode during this range. Choose a longer
-              range or another practiced mode.
+              No tests of this type in this time. Pick a longer time or another
+              test type.
             </p>
           ) : (
             <LineChart
@@ -154,11 +162,11 @@ export default function ProfileImprovement({ modes, trends }) {
               data={data}
               scales={scales}
               tooltip={tooltip}
-              label={`${formatMode(mode)} weekly average WPM over ${range}. Black steps and square points show measured weeks. Gaps indicate weeks without runs. Yellow marks the latest measured week. Exact values are in the weekly data table below.`}
+              label={`${formatMode(mode)} average words a minute each week over ${range}. Gaps are weeks without tests. Every week is listed below.`}
             />
           )}
           <details className="improvement-data">
-            <summary>View weekly data</summary>
+            <summary>See every week</summary>
             <div
               className="table-scroll"
               role="region"
@@ -166,14 +174,11 @@ export default function ProfileImprovement({ modes, trends }) {
               tabIndex={0}
             >
               <table>
-                <caption>
-                  {formatMode(mode)} / {range}. Week starts are UTC.
-                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Week starting</th>
-                    <th scope="col">Average WPM</th>
-                    <th scope="col">Runs</th>
+                    <th scope="col">Words a minute</th>
+                    <th scope="col">Tests</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -181,7 +186,7 @@ export default function ProfileImprovement({ modes, trends }) {
                     <tr key={bucket.week}>
                       <th scope="row">{bucket.week}</th>
                       <td>
-                        {bucket.value ? bucket.value.average_wpm : "No runs"}
+                        {bucket.value ? bucket.value.average_wpm : "No tests"}
                       </td>
                       <td>{bucket.value?.run_count ?? 0}</td>
                     </tr>

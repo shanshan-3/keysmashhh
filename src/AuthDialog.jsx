@@ -50,7 +50,8 @@ export default function AuthDialog({
         </button>
       </div>
       <p>
-        Log in for cloud history. Your tests always work without an account.
+        Log in to keep your tests on every device. You can always type without
+        an account.
       </p>
       {!loginStorageAvailable && (
         <p role="status">
@@ -59,7 +60,7 @@ export default function AuthDialog({
         </p>
       )}
       <button
-        className="brutal-btn"
+        className="button"
         disabled={authPending}
         onClick={() => login("google")}
       >
@@ -81,7 +82,7 @@ export default function AuthDialog({
           placeholder="you@example.com"
           autoComplete="email"
         />
-        <button className="brutal-btn primary" disabled={authPending}>
+        <button className="button primary" disabled={authPending}>
           {authPending ? "Connecting..." : "Send login link"}
         </button>
       </form>

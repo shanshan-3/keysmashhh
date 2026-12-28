@@ -1,22 +1,25 @@
 ﻿# KEYSMASH
 
-KEYSMASH is a browser typing app for practicing speed and accuracy through timed tests, custom text, and ghost races. Its Neo Brutalist interface supports phones, keyboard controls, and reduced motion.
+KEYSMASH is a browser typing app for practicing speed and accuracy through timed tests, custom text, and ghost races. Its Apple-style interface follows your light or dark setting and supports phones, keyboard controls, and reduced motion.
 
 The app includes:
 
 - Timed tests with 15, 30, 60, and 120-second options.
+- A 924-word list that covers every letter, with bests kept separate from the original list.
+- Weak-key practice that builds text from the letters missed most often in recent runs.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.
 - Optional mechanical keyboard sounds with 22 switches and a volume control, for physical keyboards. See [sound credits](public/sound-credits.txt).
 - A 3D keyboard on larger screens whose keys move as you type, with an on/off setting. See [model credits](public/models/CREDITS.txt).
-- Results with WPM, accuracy, consistency, raw and net WPM charts, and missed-key bars with exact counts.
-- Past-run browsing with mode filters, 20 runs per page, individual run charts, and Previous/Next controls.
-- WPM and accuracy trends for the latest 30 standard runs, plus daily averages and personal bests.
+- A focus view that hides the settings while a test is running.
+- Results with speed, accuracy, steadiness, a speed chart that marks your mistakes, and the keys you missed.
+- Past-run browsing with mode filters, 20 runs per page, individual run charts, and Newer/Older controls.
+- Progress in plain words: whether you are getting faster, a bar for each of your last 10 tests, and a keyboard map of the keys that trip you up.
 - Optional Google and email magic-link login, session restoration, and cloud saving for standard runs.
 - Publishable profiles with performance summaries, weekly improvement, and activity charts.
 - Ghost races against personal bests or published profile records.
 - Chart.js charts and staggered fade-ins that respect reduced-motion preferences.
 
-Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom practice results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account and cloud features require Supabase configuration.
+Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom and weak-key practice results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account and cloud features require Supabase configuration.
 
 Built with **React**, **JavaScript**, **Vite**, **Chart.js**, **Three.js**, **Tailwind CSS**, and **Supabase**.
 

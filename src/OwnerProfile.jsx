@@ -15,6 +15,7 @@ const emptyProfile = {
 export default function OwnerProfile({
   user,
   ownerProfile,
+  onPractice,
   onProfileChange,
   onBack,
   onRace,
@@ -32,12 +33,8 @@ export default function OwnerProfile({
     <div className="owner-profile">
       <div className="page-heading profile-masthead">
         <div>
-          <p className="profile-kicker">KEYSMASH / Performance ledger</p>
           <h1 tabIndex={-1}>{handle ? `@${handle}` : "Your profile"}</h1>
         </div>
-        <button className="brutal-btn" onClick={onBack}>
-          Start typing
-        </button>
       </div>
       <ProfileLedger profile={profile} onRace={onRace}>
         {state.loading ? (
@@ -48,7 +45,7 @@ export default function OwnerProfile({
           <section className="state-panel" role="alert">
             <h2>Profile could not load.</h2>
             <p>Your saved history is available below.</p>
-            <button className="brutal-btn" onClick={retry}>
+            <button className="button" onClick={retry}>
               Retry profile
             </button>
           </section>
@@ -58,6 +55,7 @@ export default function OwnerProfile({
       <Stats
         user={user}
         onBack={onBack}
+        onPractice={onPractice}
         freshRun={freshRun}
         cloudModes={(profile.personal_bests || []).map((record) => record.mode)}
         embedded

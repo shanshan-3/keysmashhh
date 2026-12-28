@@ -1,14 +1,61 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/auth/callback", "destination": "/index.html" },
-    { "source": "/stats", "destination": "/index.html" },
-    { "source": "/profile", "destination": "/index.html" },
-    { "source": "/profile/race/:mode", "destination": "/index.html" },
-    { "source": "/profile/race", "destination": "/index.html" },
-    { "source": "/u/:handle", "destination": "/index.html" },
-    { "source": "/u/:handle/race/:mode", "destination": "/index.html" },
-    { "source": "/u/:handle/race", "destination": "/index.html" },
-    { "source": "/u/:handle/race/:path*", "destination": "/index.html" }
+    {
+      "source": "/auth/callback",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/stats",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile/race/:mode",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile/race",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:handle",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:handle/race/:mode",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:handle/race",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:handle/race/:path*",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/models/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
   ]
 }

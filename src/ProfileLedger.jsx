@@ -42,15 +42,15 @@ export default function ProfileLedger({ profile, children, onRace }) {
         <>
           <dl className="profile-totals">
             <div>
-              <dt>Completed runs</dt>
+              <dt>Tests finished</dt>
               <dd>{profile.run_count}</dd>
             </div>
             <div>
-              <dt>Average WPM</dt>
+              <dt>Usual words a minute</dt>
               <dd>{profile.average_wpm ?? "N/A"}</dd>
             </div>
             <div>
-              <dt>Average accuracy</dt>
+              <dt>Keys right</dt>
               <dd>
                 {profile.average_accuracy == null
                   ? "N/A"
@@ -58,21 +58,18 @@ export default function ProfileLedger({ profile, children, onRace }) {
               </dd>
             </div>
             <div>
-              <dt>Recorded typing time</dt>
+              <dt>Time spent typing</dt>
               <dd>{formatTypingTime(profile.recorded_typing_seconds)}</dd>
             </div>
           </dl>
-          <p className="profile-data-note">
-            All-time cloud results across every mode. Typing time includes
-            measured runs only; local-only runs stay on their device.
-          </p>
+          <p className="profile-data-note">Counts tests saved online.</p>
         </>
       )}
       {children}
       {!profile ? null : Number(profile.run_count) === 0 ? (
         <section className="state-panel">
-          <h2>No cloud runs yet.</h2>
-          <p>Records and averages appear after the first cloud-saved run.</p>
+          <h2>No saved tests yet.</h2>
+          <p>Scores appear here after the first test saved online.</p>
         </section>
       ) : (
         <section
@@ -81,7 +78,6 @@ export default function ProfileLedger({ profile, children, onRace }) {
         >
           <div className="section-heading">
             <h2 id="profile-records-title">Personal records.</h2>
-            <p>Most-practiced modes. Each score is a best.</p>
           </div>
           <ol className="record-sheet">
             {featured.map((record, index) => (
@@ -93,30 +89,30 @@ export default function ProfileLedger({ profile, children, onRace }) {
                   <h3>{formatMode(record.mode)}</h3>
                   <span>
                     {record.run_count}{" "}
-                    {Number(record.run_count) === 1 ? "run" : "runs"}
+                    {Number(record.run_count) === 1 ? "test" : "tests"}
                   </span>
                 </div>
                 <strong className="record-wpm">
                   {record.wpm}
-                  <small> WPM</small>
+                  <small> words a minute</small>
                 </strong>
                 <span className="record-accuracy">
                   {record.accuracy}% accuracy
                 </span>
                 {onRace && (
                   <button
-                    className="brutal-btn record-race"
-                    aria-label={`Race this ghost: ${formatMode(record.mode)}`}
+                    className="button record-race"
+                    aria-label={`Race this score: ${formatMode(record.mode)}`}
                     onClick={() => onRace(record.mode)}
                   >
-                    Race this ghost
+                    Race this score
                   </button>
                 )}
               </li>
             ))}
           </ol>
           <details className="all-records">
-            <summary>View all modes ({records.length})</summary>
+            <summary>See all test types ({records.length})</summary>
             <div
               className="table-scroll"
               role="region"
@@ -124,13 +120,12 @@ export default function ProfileLedger({ profile, children, onRace }) {
               tabIndex={0}
             >
               <table>
-                <caption>Personal bests by word count and time limit</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Mode</th>
-                    <th scope="col">Best WPM</th>
+                    <th scope="col">Test type</th>
+                    <th scope="col">Best words a minute</th>
                     <th scope="col">Accuracy</th>
-                    <th scope="col">Runs</th>
+                    <th scope="col">Tests</th>
                     {onRace && <th scope="col">Race</th>}
                   </tr>
                 </thead>
@@ -145,10 +140,10 @@ export default function ProfileLedger({ profile, children, onRace }) {
                         <td>
                           <button
                             className="text-button"
-                            aria-label={`Race this ghost: ${formatMode(record.mode)}`}
+                            aria-label={`Race this score: ${formatMode(record.mode)}`}
                             onClick={() => onRace(record.mode)}
                           >
-                            Race this ghost
+                            Race this score
                           </button>
                         </td>
                       )}

@@ -1,10 +1,19 @@
 import { useId, useState } from "react";
 
+const day = (date) =>
+  date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+const weekStart = (bucket) => new Date(`${bucket.week}T00:00:00Z`);
+
 function weekLabel(bucket) {
-  const end = new Date(`${bucket.week}T00:00:00Z`);
+  const end = weekStart(bucket);
   end.setUTCDate(end.getUTCDate() + 6);
   const count = Number(bucket.value?.run_count || 0);
-  return `${bucket.week} to ${end.toISOString().slice(0, 10)} UTC: ${count} completed ${count === 1 ? "run" : "runs"}`;
+  return `${day(weekStart(bucket))} to ${day(end)}: ${count} ${count === 1 ? "test" : "tests"}`;
 }
 
 export default function ProfileActivity({ activity }) {
@@ -51,11 +60,10 @@ export default function ProfileActivity({ activity }) {
   return (
     <section className="profile-activity" aria-labelledby={`${id}-heading`}>
       <div className="section-heading">
-        <h2 id={`${id}-heading`}>Runs by week.</h2>
+        <h2 id={`${id}-heading`}>Tests each week.</h2>
         {buckets.length > 0 && (
           <p>
-            {buckets.length} weeks / {total} completed{" "}
-            {total === 1 ? "run" : "runs"}
+            {total} {total === 1 ? "test" : "tests"} in {buckets.length} weeks
           </p>
         )}
       </div>
@@ -66,21 +74,18 @@ export default function ProfileActivity({ activity }) {
         </p>
       ) : maximum === 0 ? (
         <p className="empty-copy">
-          No cloud runs in the past {buckets.length} weeks. Completed
-          cloud-saved tests appear in this activity record.
+          No tests saved online in the past {buckets.length} weeks.
         </p>
       ) : (
         <>
           <p id={`${id}-instructions`} className="profile-data-note">
-            Weeks start Monday at 00:00 UTC, including the current week. Strike
-            heights compare each week with the busiest week. Use arrow keys to
-            inspect adjacent weeks, or choose a week below.
+            Weeks start on Monday (UTC).
           </p>
           <div
             className="activity-strikes"
             role="slider"
             tabIndex={0}
-            aria-label="Inspect weekly completed cloud runs"
+            aria-label="Tests finished each week"
             aria-describedby={`${id}-instructions`}
             aria-valuemin={1}
             aria-valuemax={buckets.length}
@@ -112,26 +117,9 @@ export default function ProfileActivity({ activity }) {
             ))}
           </div>
           <div className="activity-dates" aria-hidden="true">
-            <span>{buckets[0].week}</span>
-            <span>{buckets.at(-1).week}</span>
+            <span>{day(weekStart(buckets[0]))}</span>
+            <span>{day(weekStart(buckets.at(-1)))}</span>
           </div>
-          <label className="activity-selector" htmlFor={`${id}-week`}>
-            Inspect week
-            <select
-              id={`${id}-week`}
-              value={selected}
-              onChange={(event) => {
-                setSelected(Number(event.target.value));
-                setHovered(null);
-              }}
-            >
-              {buckets.map((bucket, index) => (
-                <option key={bucket.week} value={index}>
-                  {weekLabel(bucket)}
-                </option>
-              ))}
-            </select>
-          </label>
           <p
             className="activity-detail"
             role="status"

@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { isTypingKey } from "./keySounds.js";
 
-const MODEL_PAGE =
-  "https://sketchfab.com/3d-models/custom-mechanical-keyboard-90d61eec0c484332ab562c5f4eda6f52";
-
 export default function TypingKeyboard({ active }) {
   const containerRef = useRef(null);
   const [status, setStatus] = useState("loading");
@@ -54,28 +51,37 @@ export default function TypingKeyboard({ active }) {
     };
   }, []);
 
-  // Bring the keyboard into view as a test starts, but keep the text on screen.
+  // Once the settings have folded away, show the keyboard without hiding the
+  // clock. The clock wins when both do not fit.
   useEffect(() => {
     if (!active || status !== "ready") return;
-    const hidden =
-      containerRef.current.getBoundingClientRect().bottom +
-      16 -
-      window.innerHeight;
-    const card = document.querySelector(".typing-card");
-    const header = document.querySelector(".masthead");
-    const room =
-      card.getBoundingClientRect().top -
-      Math.max(0, header.getBoundingClientRect().bottom) -
-      16;
-    const top = Math.min(hidden, room);
-    if (top <= 0) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    window.scrollBy({ top, behavior: reduced.matches ? "instant" : "smooth" });
+    let current = true;
+    const folding = document.querySelector(".settings-fold").getAnimations();
+    Promise.allSettled(folding.map((item) => item.finished)).then(() => {
+      if (!current) return;
+      const strip = document.querySelector(".live-strip");
+      const header = document.querySelector(".masthead");
+      const hidden =
+        containerRef.current.getBoundingClientRect().bottom +
+        16 -
+        window.innerHeight;
+      const room =
+        strip.getBoundingClientRect().top -
+        Math.max(0, header.getBoundingClientRect().bottom) -
+        8;
+      const top = room < 0 ? room : Math.max(0, Math.min(hidden, room));
+      if (!top) return;
+      // Instant, because typing interrupts a smooth scroll.
+      window.scrollBy({ top, behavior: "instant" });
+    });
+    return () => {
+      current = false;
+    };
   }, [active, status]);
 
   if (status === "failed")
     return (
-      <p className="typing-keyboard-credit" role="status">
+      <p className="typing-keyboard-error" role="status">
         The 3D keyboard could not load. Typing still works.
       </p>
     );
@@ -88,20 +94,6 @@ export default function TypingKeyboard({ active }) {
         // Clicking the picture must not take focus from the typing box.
         onMouseDown={(event) => event.preventDefault()}
       />
-      <p className="typing-keyboard-credit">
-        <a href={MODEL_PAGE} target="_blank" rel="noreferrer">
-          Keyboard model
-        </a>{" "}
-        by unknown.fbx,{" "}
-        <a
-          href="https://creativecommons.org/licenses/by/4.0/"
-          target="_blank"
-          rel="noreferrer"
-        >
-          CC BY 4.0
-        </a>
-        , modified
-      </p>
     </div>
   );
 }

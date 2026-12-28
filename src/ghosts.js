@@ -1,11 +1,12 @@
-import { pbKey, streamWords, WORD_SET_VERSION } from "./engine.js";
+import { pbKey, streamWords, WORD_SET_VERSIONS } from "./engine.js";
 import { DURATIONS, WORD_COUNTS } from "./practiceSettings.js";
 
 export function prepareGhost(record) {
   if (!record) return null;
-  const version = record.word_set_version ?? WORD_SET_VERSION;
+  // Records from before versions were saved used the first word list.
+  const version = record.word_set_version ?? 1;
   if (
-    version !== WORD_SET_VERSION ||
+    !WORD_SET_VERSIONS.includes(version) ||
     !WORD_COUNTS.includes(record.word_count) ||
     !DURATIONS.includes(record.duration_s) ||
     record.mode !== pbKey(record.word_count, record.duration_s) ||

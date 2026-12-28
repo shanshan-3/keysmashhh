@@ -19,12 +19,13 @@ import {
 } from "./engine.js";
 import { ghostPosition, prepareGhost } from "./ghosts.js";
 import { pageForPath, raceRequest } from "./raceRoutes.js";
-import { loadPbs, saveRun } from "./history.js";
+import { bestKey, loadHistory, loadPbs, saveRun } from "./history.js";
+import { weakestKeys, weakKeyWords } from "./weakKeys.js";
 import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
-import KeySounds from "./KeySounds.jsx";
+import KeyboardMenu from "./KeyboardMenu.jsx";
 import TypingKeyboard from "./TypingKeyboard.jsx";
 import useKeyboardView from "./useKeyboardView.js";
 import AuthDialog from "./AuthDialog.jsx";
@@ -58,6 +59,9 @@ const idleRun = () => ({
   now: Date.now(),
   result: null,
 });
+const countMissed = (missed) =>
+  Object.values(missed).reduce((sum, count) => sum + count, 0);
+
 export default function App() {
   const [rememberedSetup] = useState(loadCustomSetup);
   const [duration, setDuration] = useState(60);
@@ -74,14 +78,12 @@ export default function App() {
     rememberedSetup.warning,
   );
   const [customError, setCustomError] = useState("");
-  const standardWords = useMemo(
-    () => streamWords(seed, wordCount, wordSetVersion),
-    [seed, wordCount, wordSetVersion],
-  );
+  const [focusKeys, setFocusKeys] = useState([]);
   const [run, setRun] = useState(idleRun);
   const runRef = useRef(run);
   const samplesRef = useRef([]);
   const missedRef = useRef({});
+  const attemptsRef = useRef({});
   const [ghost, setGhost] = useState(null);
   const [raceState, setRaceState] = useState({});
   const [raceRetry, setRaceRetry] = useState(0);
@@ -116,6 +118,15 @@ export default function App() {
   const raceAuthPending = !publicRace && (authRestoring || authLoading);
   const typingPage = page === "type" || page === "race";
   const custom = textSource === "custom" && page !== "race";
+  const weak = textSource === "weak" && page !== "race" && !ghost;
+  const practice = custom || weak;
+  const standardWords = useMemo(
+    () =>
+      weak
+        ? weakKeyWords(seed, wordCount, focusKeys)
+        : streamWords(seed, wordCount, wordSetVersion),
+    [weak, focusKeys, seed, wordCount, wordSetVersion],
+  );
   const target = custom
     ? customTarget(customText, run.typed.length, run.pageIndex)
     : standardWords.join(" ");
@@ -126,12 +137,11 @@ export default function App() {
   const inputRef = useRef(null);
   const cardRef = useRef(null);
   const resultRef = useRef(null);
-  const totalPages = Math.ceil(words.length / WORDS_PER_PAGE);
   const pageStart =
     run.pageIndex === 0
       ? 0
       : words.slice(0, run.pageIndex * WORDS_PER_PAGE).join(" ").length + 1;
-  const pageWords = words.slice(
+  const pageWords = (target ? words : []).slice(
     run.pageIndex * WORDS_PER_PAGE,
     (run.pageIndex + 1) * WORDS_PER_PAGE,
   );
@@ -145,7 +155,10 @@ export default function App() {
     seconds: Math.max(elapsed, 0.5),
   });
   const active = run.startedAt !== null && !run.result;
-  const pb = custom ? null : loadPbs()[pbKey(wordCount, duration)] || null;
+  const standardMode = pbKey(wordCount, duration);
+  const pbs = practice ? {} : loadPbs();
+  const pb = pbs[bestKey(standardMode, wordSetVersion)] || null;
+  const oldPb = (wordSetVersion > 1 && pbs[bestKey(standardMode, 1)]) || null;
   const progress = custom
     ? (elapsed / duration) * 100
     : Math.min(100, (run.typed.length / target.length) * 100);
@@ -171,6 +184,8 @@ export default function App() {
     updateRun(idleRun());
     samplesRef.current = [];
     missedRef.current = {};
+    attemptsRef.current = {};
+    setFocusKeys(weakestKeys(loadHistory()));
     setGhost(nextGhost);
     setWordSetVersion(nextGhost?.word_set_version ?? WORD_SET_VERSION);
     setLocalGhostUnavailable(false);
@@ -196,6 +211,7 @@ export default function App() {
       seconds,
       correctChars,
       keystrokes: presses,
+      missed: countMissed(missedRef.current),
     });
     const entry = {
       ...(custom
@@ -217,6 +233,8 @@ export default function App() {
             elapsed: seconds,
             wordSetVersion,
           })),
+      ...(weak ? { mode: `weak-${wordCount}w-${duration}s` } : {}),
+      key_attempts: { ...attemptsRef.current },
       id: crypto.randomUUID(),
       created_at: new Date(at).toISOString(),
       raw: Math.round(presses / 5 / (seconds / 60)),
@@ -233,10 +251,10 @@ export default function App() {
     setFreshRun((n) => n + 1);
     setSaveStatus(
       saved.persisted
-        ? "Saved on this device."
+        ? ""
         : "Browser storage is unavailable. This run is kept for this session only.",
     );
-    if (!custom && supabase && user) {
+    if (!practice && supabase && user) {
       const localStatus = saved.persisted
         ? "Saved on this device."
         : "Kept for this session only.";
@@ -244,6 +262,7 @@ export default function App() {
         id: _id,
         created_at: _date,
         raw: _raw,
+        key_attempts: _attempts,
         consistency: _consistency,
         ...payload
       } = entry;
@@ -289,6 +308,7 @@ export default function App() {
           seconds,
           correctChars: correctCount(target, current.typed),
           keystrokes: current.presses,
+          missed: countMissed(missedRef.current),
         });
       }
       updateRun({ ...current, now: at });
@@ -566,8 +586,9 @@ export default function App() {
     const added = next.slice(current.typed.length);
     for (let i = 0; i < added.length; i++) {
       const expected = nextTarget[current.typed.length + i];
+      const key = expected === " " ? "space" : expected.toLowerCase();
+      attemptsRef.current[key] = (attemptsRef.current[key] || 0) + 1;
       if (added[i] !== expected) {
-        const key = expected === " " ? "space" : expected.toLowerCase();
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
       }
     }
@@ -602,17 +623,32 @@ export default function App() {
     reset(duration, wordCount, Math.floor(Math.random() * 1e9), null);
   }
 
-  function rematch() {
+  function chooseSource(source) {
+    setTextSource(source);
+    reset(
+      source === "custom" ? customDuration : duration,
+      wordCount,
+      Math.floor(Math.random() * 1e9),
+      null,
+    );
+  }
+
+  function practiceWeakKeys() {
+    navigate("type");
+    chooseSource("weak");
+  }
+
+  function rematch(best = pb) {
     if (ghost) {
       reset();
       return;
     }
     const selected = prepareGhost(
-      pb && {
-        ...pb,
-        mode: pb.mode || pbKey(wordCount, duration),
-        duration_s: pb.duration_s ?? duration,
-        word_count: pb.word_count ?? wordCount,
+      best && {
+        ...best,
+        mode: best.mode || standardMode,
+        duration_s: best.duration_s ?? duration,
+        word_count: best.word_count ?? wordCount,
       },
     );
     if (!selected) {
@@ -697,6 +733,7 @@ export default function App() {
             }
             onProfileChange={updateOwnerProfile}
             onBack={() => navigate("type")}
+            onPractice={practiceWeakKeys}
             onRace={(mode) => navigate(`/profile/race/${mode}`)}
             freshRun={freshRun}
           />
@@ -705,6 +742,7 @@ export default function App() {
             user={user}
             onLogin={() => setAuthOpen(true)}
             onBack={() => navigate("type")}
+            onPractice={practiceWeakKeys}
             freshRun={freshRun}
           />
         ) : page === "profile" ? (
@@ -721,7 +759,7 @@ export default function App() {
                 {publicRace ? "Public ghost race." : "Your ghost race."}
               </h1>
               <button
-                className="brutal-btn"
+                className="button"
                 onClick={() =>
                   navigate(
                     publicRace
@@ -746,7 +784,7 @@ export default function App() {
                 <h2>Ghost could not load.</h2>
                 <p>Check your connection and try again.</p>
                 <button
-                  className="brutal-btn"
+                  className="button"
                   onClick={() => setRaceRetry((n) => n + 1)}
                 >
                   Retry ghost
@@ -761,7 +799,9 @@ export default function App() {
           </>
         ) : (
           <>
-            <div className={`test-workspace${result ? " is-result" : ""}`}>
+            <div
+              className={`test-workspace${result ? " is-result" : active ? " is-running" : ""}`}
+            >
               <div className="test-console">
                 {(challengedHandle || ghost) && (
                   <div className="test-heading">
@@ -772,142 +812,125 @@ export default function App() {
                     </h1>
                   </div>
                 )}
-                <div className="test-settings">
-                  {!ghost && page !== "race" && (
-                    <fieldset>
-                      <legend>Text source</legend>
-                      <div className="segmented">
-                        {["words", "custom"].map((source) => (
-                          <button
-                            key={source}
-                            aria-pressed={textSource === source}
-                            onClick={() => {
-                              setTextSource(source);
-                              reset(
-                                source === "custom" ? customDuration : duration,
-                                wordCount,
-                                Math.floor(Math.random() * 1e9),
-                                null,
-                              );
-                            }}
-                          >
-                            {source === "custom" ? "Custom" : "Words"}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
-                  <fieldset disabled={(active && !custom) || !!ghost}>
-                    <legend>Time limit</legend>
-                    <div className="segmented">
-                      {DURATIONS.map((d) => (
-                        <button
-                          key={d}
-                          aria-pressed={d === duration}
-                          onClick={() => {
-                            if (custom) {
-                              setCustomDuration(d);
-                              setCustomSetupStatus(
-                                saveCustomSetup(customText, d),
-                              );
-                            }
-                            reset(
-                              d,
-                              wordCount,
-                              Math.floor(Math.random() * 1e9),
-                              null,
-                            );
-                          }}
-                        >
-                          {d}
-                          <span>s</span>
-                        </button>
-                      ))}
+                <div className="settings-fold">
+                  <div className="settings-fold-inner">
+                    <div className="test-settings">
+                      {!ghost && page !== "race" && (
+                        <fieldset>
+                          <legend>Text source</legend>
+                          <div className="segmented">
+                            {[
+                              ["words", "Words"],
+                              ["weak", "Weak keys"],
+                              ["custom", "Custom"],
+                            ].map(([source, name]) => (
+                              <button
+                                key={source}
+                                aria-pressed={textSource === source}
+                                onClick={() => chooseSource(source)}
+                              >
+                                {name}
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+                      <fieldset disabled={(active && !custom) || !!ghost}>
+                        <legend>Time limit</legend>
+                        <div className="segmented">
+                          {DURATIONS.map((d) => (
+                            <button
+                              key={d}
+                              aria-pressed={d === duration}
+                              onClick={() => {
+                                if (custom) {
+                                  setCustomDuration(d);
+                                  setCustomSetupStatus(
+                                    saveCustomSetup(customText, d),
+                                  );
+                                }
+                                reset(
+                                  d,
+                                  wordCount,
+                                  Math.floor(Math.random() * 1e9),
+                                  null,
+                                );
+                              }}
+                            >
+                              {d}
+                              <span>s</span>
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                      {!custom && (
+                        <fieldset disabled={active || !!ghost}>
+                          <legend>Word count</legend>
+                          <div className="segmented">
+                            {WORD_COUNTS.map((count) => (
+                              <button
+                                key={count}
+                                aria-pressed={count === wordCount}
+                                onClick={() =>
+                                  reset(
+                                    duration,
+                                    count,
+                                    Math.floor(Math.random() * 1e9),
+                                    null,
+                                  )
+                                }
+                              >
+                                {count}
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+                      <KeyboardMenu
+                        view={keyboardView}
+                        running={active}
+                        onDone={() => inputRef.current?.focus()}
+                      />
+                      {(custom || ghost || weak) && (
+                        <p className="settings-note">
+                          {custom
+                            ? "Repeats until the timer ends."
+                            : ghost
+                              ? "Race text and settings are locked."
+                              : focusKeys.length
+                                ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
+                                : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
+                        </p>
+                      )}
                     </div>
-                  </fieldset>
-                  {!custom && (
-                    <fieldset disabled={active || !!ghost}>
-                      <legend>Word count</legend>
-                      <div className="segmented">
-                        {WORD_COUNTS.map((count) => (
-                          <button
-                            key={count}
-                            aria-pressed={count === wordCount}
-                            onClick={() =>
-                              reset(
-                                duration,
-                                count,
-                                Math.floor(Math.random() * 1e9),
-                                null,
-                              )
-                            }
-                          >
-                            {count}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  )}
-                  <KeySounds onDone={() => inputRef.current?.focus()} />
-                  {keyboardView.supported && (
-                    <fieldset>
-                      <legend>3D keyboard</legend>
-                      <div className="segmented">
+                    {custom && (
+                      <div className="custom-editor">
+                        <label htmlFor="custom-text">Your practice text</label>
+                        <textarea
+                          id="custom-text"
+                          value={customDraft}
+                          onChange={(e) => setCustomDraft(e.target.value)}
+                          aria-describedby="custom-text-count"
+                          aria-invalid={!!customError}
+                        />
+                        <p id="custom-text-count">
+                          {customDraft.length.toLocaleString()} of{" "}
+                          {CUSTOM_TEXT_LIMIT.toLocaleString()} characters
+                        </p>
+                        {customError && <p role="alert">{customError}</p>}
+                        <p role="status" aria-live="polite">
+                          {customSetupStatus}
+                        </p>
                         <button
-                          type="button"
-                          aria-label="3D keyboard"
-                          aria-pressed={keyboardView.shown}
-                          onClick={(e) => {
-                            keyboardView.toggle();
-                            if (e.detail > 0) inputRef.current?.focus();
-                          }}
+                          className="button primary"
+                          onClick={applyCustomText}
                         >
-                          {keyboardView.shown ? "On" : "Off"}
+                          Use this text
                         </button>
                       </div>
-                    </fieldset>
-                  )}
-                  <p className="settings-note">
-                    {custom
-                      ? "Custom practice repeats until the timer ends. Scores stay on this device."
-                      : ghost
-                        ? "Race text and settings are locked."
-                        : active
-                          ? "Finish or restart to change modes."
-                          : "Finish the words or run out the clock."}
-                  </p>
-                </div>
-                {custom && (
-                  <div className="custom-editor">
-                    <label htmlFor="custom-text">Your practice text</label>
-                    <textarea
-                      id="custom-text"
-                      value={customDraft}
-                      onChange={(e) => setCustomDraft(e.target.value)}
-                      aria-describedby="custom-text-help custom-text-count"
-                      aria-invalid={!!customError}
-                    />
-                    <p id="custom-text-help">
-                      Up to 2,000 entered characters, including whitespace.
-                      Emoji may count as two characters (UTF-16). Applying text
-                      trims and joins whitespace into single spaces.
-                    </p>
-                    <p id="custom-text-count">
-                      {customDraft.length.toLocaleString()} /{" "}
-                      {CUSTOM_TEXT_LIMIT.toLocaleString()} characters
-                    </p>
-                    {customError && <p role="alert">{customError}</p>}
-                    <p role="status" aria-live="polite">
-                      {customSetupStatus}
-                    </p>
-                    <button
-                      className="brutal-btn primary"
-                      onClick={applyCustomText}
-                    >
-                      Use this text
-                    </button>
+                    )}
                   </div>
-                )}
+                </div>
                 {!result && (
                   <div className="live-strip">
                     <div className="clock">
@@ -929,16 +952,10 @@ export default function App() {
                         </dd>
                       </div>
                     </dl>
-                    <div className="page-position">
-                      <span>
-                        Page {run.pageIndex + 1}
-                        {!custom && ` / ${totalPages}`}
-                      </span>
-                      <strong>
-                        {completedWords}
-                        {!custom && ` / ${wordCount}`} words
-                      </strong>
-                    </div>
+                    <p className="words-done">
+                      {completedWords}
+                      {!custom && ` of ${wordCount}`} words
+                    </p>
                   </div>
                 )}
               </div>
@@ -960,9 +977,6 @@ export default function App() {
                           Ghost is {pageStart - ghostCursor} characters before
                           this page.
                         </p>
-                      )}
-                      {custom && !customText && (
-                        <p>Add text above, then choose Use this text.</p>
                       )}
                       {pageWords.map((word, wi) => {
                         const offset = charOffset;
@@ -1111,29 +1125,24 @@ export default function App() {
                       aria-valuemax={100}
                       aria-label="Typing progress"
                     >
-                      <div style={{ width: `${progress}%` }} />
+                      <div style={{ transform: `scaleX(${progress / 100})` }} />
                     </div>
                   </div>
                   {keyboardView.shown && <TypingKeyboard active={active} />}
                   <div className="test-bottom">
                     <p id="typing-help">
-                      <kbd>Tab</kbd> restart <span>/</span> <kbd>Esc</kbd> leave
-                      test
-                      <br />
-                      <span className="muted">
-                        Timer starts on your first key. Backspace stays on this
-                        page.
-                      </span>
+                      <span className="sr-only">Tab restarts.</span>
+                      <kbd>Esc</kbd> leave test
                     </p>
-                    <button className="brutal-btn" onClick={() => reset()}>
-                      Restart test
+                    <button className="button" onClick={() => reset()}>
+                      Restart <kbd>Tab</kbd>
                     </button>
                   </div>
                   <div className="ghost-row">
-                    {custom ? (
+                    {practice ? (
                       <p className="muted">
-                        Custom practice does not count toward personal bests or
-                        ghosts.
+                        Practice runs stay on this device and do not count as
+                        bests.
                       </p>
                     ) : ghost ? (
                       <>
@@ -1143,7 +1152,7 @@ export default function App() {
                             {Math.abs(characterDelta)} characters{" "}
                             {characterDelta >= 0 ? "ahead" : "behind"}
                           </strong>
-                          . Ghost position {ghostCursor} / {target.length}.
+                          .{" "}
                           {ghost.trace.length === 0 && " Average-pace replay."}
                         </p>
                         <button
@@ -1156,15 +1165,31 @@ export default function App() {
                     ) : pb ? (
                       <>
                         <p>
-                          Your best in this mode: <strong>{pb.wpm} WPM</strong>
+                          Your best: <strong>{pb.wpm} WPM</strong>
                         </p>
-                        <button className="text-button" onClick={rematch}>
-                          Race your best
+                        <button
+                          className="text-button"
+                          onClick={() => rematch()}
+                        >
+                          Race it
+                        </button>
+                      </>
+                    ) : oldPb ? (
+                      <>
+                        <p className="muted">
+                          Best on the old word list:{" "}
+                          <strong>{oldPb.wpm} WPM</strong>
+                        </p>
+                        <button
+                          className="text-button"
+                          onClick={() => rematch(oldPb)}
+                        >
+                          Race it
                         </button>
                       </>
                     ) : (
                       <p className="muted">
-                        Complete this mode to set a best and unlock your ghost.
+                        Finish a run to set a best you can race.
                       </p>
                     )}
                   </div>
@@ -1180,27 +1205,24 @@ export default function App() {
                   result={result}
                   ghost={ghost}
                   challengedHandle={challengedHandle}
-                  custom={custom}
+
                   pb={pb}
                   saveStatus={saveStatus}
                   onRestart={() => reset()}
-                  onRematch={rematch}
+                  onRematch={() => rematch()}
+                  onWeakKeys={() => chooseSource("weak")}
                   onBack={() => navigate("type")}
-                  onHistory={() => navigate("stats")}
                 />
               )}
             </div>
           </>
         )}
       </main>
-      <footer className="app-footer">
-        <span>KEYSMASH / A typing test.</span>
-        <span>
-          {user
-            ? `Signed in as ${user.email}${loginStorageAvailable ? "" : " (this visit only)"}`
-            : "No account needed. Just a keyboard."}
-        </span>
-      </footer>
+      {user && (
+        <footer className="app-footer">
+          {`Signed in as ${user.email}${loginStorageAvailable ? "" : " (this visit only)"}`}
+        </footer>
+      )}
       {supabase && <AuthDialog {...auth} />}
     </div>
   );

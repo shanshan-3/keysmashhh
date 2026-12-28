@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { isCustomMode } from "./history.js";
+import { isPracticeMode } from "./history.js";
 import {
   loadRunPage,
   loadRunOverview,
@@ -128,7 +128,7 @@ export default function useRunHistory({
           ...previous,
           loading: false,
           pageError:
-            "Cloud runs could not load. Retry this page or view your device history.",
+            "Your saved tests could not load. Try again, or look at the tests on this device.",
         }));
     } finally {
       context.pagePending = false;
@@ -159,7 +159,7 @@ export default function useRunHistory({
           ...previous,
           overviewLoading: false,
           overviewError:
-            "Recent-run trends could not load. Your run browser is still available.",
+            "Your progress could not load. Past tests may still work.",
         }));
     }
   }
@@ -230,7 +230,7 @@ export default function useRunHistory({
             key,
             id: selectedId,
             error:
-              "Chart data could not load for this run. Its saved scores are still shown.",
+              "The details of this test could not load. Its score is still shown.",
           });
       },
     );
@@ -252,7 +252,7 @@ export default function useRunHistory({
       update(session.current, (previous) => ({ ...previous, selectedId: id })),
     overview: cloud
       ? current.overview
-      : localFiltered.filter((run) => !isCustomMode(run.mode)).slice(0, 30),
+      : localFiltered.filter((run) => !isPracticeMode(run.mode)).slice(0, 30),
     overviewLoading: current.overviewLoading,
     overviewError: current.overviewError,
     retryOverview: () => overview(),

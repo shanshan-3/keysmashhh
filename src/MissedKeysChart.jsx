@@ -1,115 +1,74 @@
 import { useMemo } from "react";
-import LineChart, { chartScales } from "./LineChart.jsx";
+
+const FEW = 3;
+const SHOWN = 8;
+const times = (count) => `${count} ${count === 1 ? "miss" : "misses"}`;
+
+export function rankKeys(missed) {
+  return Object.entries(missed || {})
+    .map(([key, count]) => [key === " " ? "space" : key, count])
+    .filter(([, count]) => Number.isInteger(count) && count > 0)
+    .sort(([a, first], [b, second]) => second - first || a.localeCompare(b));
+}
+
+export function KeyChips({ entries }) {
+  return (
+    <ul className="key-chips">
+      {entries.map(([key, count]) => (
+        <li key={key}>
+          <kbd>{key}</kbd>
+          <span aria-hidden="true">×{count}</span>
+          <span className="sr-only">{times(count)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function KeyBars({ entries, highest }) {
+  return (
+    <ol className="key-bars">
+      {entries.map(([key, count]) => (
+        <li key={key}>
+          <kbd>{key}</kbd>
+          <span className="key-bar" aria-hidden="true">
+            <i style={{ width: `${(count / highest) * 100}%` }} />
+          </span>
+          <span aria-hidden="true">{count}</span>
+          <span className="sr-only">{times(count)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function MissedKeysChart({ missed }) {
   const available =
     missed != null && typeof missed === "object" && !Array.isArray(missed);
   const entries = useMemo(
-    () =>
-      available
-        ? Object.entries(missed)
-            .filter(([, count]) => Number.isInteger(count) && count > 0)
-            .sort(
-              ([a, first], [b, second]) => second - first || a.localeCompare(b),
-            )
-        : [],
+    () => (available ? rankKeys(missed) : []),
     [missed, available],
-  );
-  const shown = entries.slice(0, 12);
-  const data = useMemo(
-    () => ({
-      labels: shown.map(([key]) => (key === " " ? "space" : key)),
-      datasets: [
-        {
-          label: "Misses",
-          data: shown.map(([, count]) => count),
-          backgroundColor: getComputedStyle(document.documentElement)
-            .getPropertyValue("--ink")
-            .trim(),
-          borderRadius: 0,
-          maxBarThickness: 24,
-        },
-      ],
-    }),
-    [entries],
-  );
-  const scales = useMemo(() => {
-    const base = chartScales(
-      { type: "category" },
-      Math.max(1, ...shown.map(([, count]) => count)),
-      "Misses",
-    );
-    return {
-      x: {
-        ...base.y,
-        type: "linear",
-        ticks: { ...base.y.ticks, precision: 0 },
-      },
-      y: {
-        ...base.x,
-        ticks: { ...base.x.ticks, autoSkip: false },
-        title: { display: false },
-      },
-    };
-  }, [entries]);
-  const tooltip = useMemo(
-    () => ({
-      label: (item) =>
-        `${item.parsed.x} ${item.parsed.x === 1 ? "miss" : "misses"}`,
-    }),
-    [],
   );
   return (
     <div className="missed-keys">
-      <h3>Missed keys</h3>
+      <h3>Keys you missed</h3>
       {!available ? (
-        <p className="empty-copy">
-          Missed-key data is unavailable for this run.
-        </p>
+        <p className="empty-copy">Missed keys were not saved for this test.</p>
       ) : !entries.length ? (
-        <p>No missed keys in this run.</p>
+        <p className="muted">None. Every key was right the first time.</p>
+      ) : entries.length <= FEW ? (
+        // A bar chart of one or two keys compares nothing.
+        <KeyChips entries={entries} />
       ) : (
         <>
-          <p className="muted">
-            {entries.length > 12
-              ? "The 12 most-missed keys. Every count is available below."
-              : "Misses recorded during this run."}
-          </p>
-          <LineChart
-            type="bar"
-            indexAxis="y"
-            data={data}
-            scales={scales}
-            tooltip={tooltip}
-            height={Math.max(180, shown.length * 28 + 60)}
-            label="Misses by key. Exact counts are available below."
-          />
-          <details className="sample-details">
-            <summary>View all missed keys</summary>
-            <div
-              className="table-scroll"
-              tabIndex={0}
-              role="region"
-              aria-label="Missed-key counts"
-            >
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Key</th>
-                    <th scope="col">Misses</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map(([key, count]) => (
-                    <tr key={key}>
-                      <th scope="row">{key === " " ? "space" : key}</th>
-                      <td>{count}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <p className="muted">How many times you missed each one.</p>
+          <KeyBars entries={entries.slice(0, SHOWN)} highest={entries[0][1]} />
+          {entries.length > SHOWN && (
+            <details className="sample-details">
+              <summary>View {entries.length - SHOWN} more</summary>
+              <KeyBars entries={entries.slice(SHOWN)} highest={entries[0][1]} />
+            </details>
+          )}
         </>
       )}
     </div>

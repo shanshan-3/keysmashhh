@@ -36,10 +36,10 @@ export default function Masthead({
       <button
         className="wordmark"
         onClick={() => onNavigate("type")}
-        aria-label="KEYSMASH home"
+        aria-label="Keysmash home"
       >
-        <img src="/favicon.png" alt="" width="40" height="40" />
-        KEYSMASH<span aria-hidden="true">.</span>
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        Keysmash
       </button>
       <nav className="desktop-navigation" aria-label="Main navigation">
         <button

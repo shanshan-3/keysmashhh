@@ -7,9 +7,10 @@ import {
   CategoryScale,
   LinearScale,
   Tooltip,
-  BarController,
-  BarElement,
+  Filler,
 } from "chart.js";
+import { chartColor } from "./chartTheme.js";
+import useColorScheme from "./useColorScheme.js";
 
 Chart.register(
   LineController,
@@ -18,9 +19,25 @@ Chart.register(
   CategoryScale,
   LinearScale,
   Tooltip,
-  BarController,
-  BarElement,
+  Filler,
 );
+
+// A vertical line under the pointer.
+const guide = {
+  id: "guide",
+  beforeDatasetsDraw({ ctx, chartArea: area, tooltip }) {
+    const x = tooltip?.opacity > 0 && tooltip.dataPoints?.[0]?.element.x;
+    if (!x) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = chartColor("--control-line");
+    ctx.moveTo(x, area.top);
+    ctx.lineTo(x, area.bottom);
+    ctx.stroke();
+    ctx.restore();
+  },
+};
 
 export default function LineChart({
   data,
@@ -29,9 +46,8 @@ export default function LineChart({
   label,
   height = 230,
   className = "",
-  type = "line",
-  indexAxis = "x",
 }) {
+  const scheme = useColorScheme();
   const canvas = useRef(null);
   const instance = useRef(null);
   const supplied = useRef(null);
@@ -39,39 +55,44 @@ export default function LineChart({
   current.current = { data, scales, tooltip };
 
   useEffect(() => {
-    const palette = getComputedStyle(document.documentElement);
-    const color = (name) => palette.getPropertyValue(name).trim();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const font = { family: '"Space Mono", monospace', size: 12 };
+    const font = { family: "Geist, sans-serif", size: 12 };
     const chart = new Chart(canvas.current, {
-      type,
+      type: "line",
+      plugins: [guide],
       data: current.current.data,
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        indexAxis,
         animation: motion.matches
           ? false
           : { duration: 450, easing: "easeOutQuart" },
         transitions: { resize: { animation: { duration: 0 } } },
-        interaction: { mode: "nearest", intersect: false },
+        interaction: { mode: "nearest", axis: "x", intersect: false },
         datasets: { line: { clip: false } },
         elements: {
-          line: { borderColor: color("--ink"), borderWidth: 3, tension: 0 },
+          line: {
+            borderColor: chartColor("--accent"),
+            borderWidth: 3,
+            tension: 0,
+          },
           point: {
-            backgroundColor: color("--ink"),
-            borderColor: color("--ink"),
-            pointStyle: "rect",
+            backgroundColor: chartColor("--accent"),
+            borderColor: chartColor("--accent"),
             radius: 3,
             hoverRadius: 5,
           },
         },
         plugins: {
           tooltip: {
-            backgroundColor: color("--ink"),
-            titleColor: color("--paper"),
-            bodyColor: color("--paper"),
-            cornerRadius: 0,
+            backgroundColor: chartColor("--surface"),
+            borderColor: chartColor("--line"),
+            borderWidth: 1,
+            padding: 10,
+            titleColor: chartColor("--text"),
+            bodyColor: chartColor("--text"),
+            displayColors: false,
+            cornerRadius: 10,
             titleFont: font,
             bodyFont: font,
             animation: motion.matches ? false : { duration: 100 },
@@ -117,7 +138,7 @@ export default function LineChart({
       chart.destroy();
       instance.current = null;
     };
-  }, [type, indexAxis]);
+  }, [scheme]);
 
   useEffect(() => {
     const chart = instance.current;
@@ -142,34 +163,4 @@ export default function LineChart({
       <canvas ref={canvas} role="img" aria-label={label} />
     </div>
   );
-}
-
-export function chartScales(x, max, unit = "WPM") {
-  const palette = getComputedStyle(document.documentElement);
-  const muted = palette.getPropertyValue("--muted").trim();
-  const rule = palette.getPropertyValue("--rule").trim();
-  const font = { family: '"Space Mono", monospace', size: 12 };
-  return {
-    x: {
-      ...x,
-      grid: { display: false },
-      border: { display: false },
-      ticks: {
-        color: muted,
-        font,
-        maxRotation: 0,
-        autoSkip: true,
-        maxTicksLimit: 5,
-        ...x.ticks,
-      },
-    },
-    y: {
-      min: 0,
-      max,
-      border: { display: false },
-      grid: { color: rule },
-      ticks: { color: muted, font, maxTicksLimit: 5 },
-      title: { display: true, text: unit, color: muted, font },
-    },
-  };
 }

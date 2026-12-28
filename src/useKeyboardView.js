@@ -11,11 +11,16 @@ function subscribe(notify) {
   return () => query.removeEventListener("change", notify);
 }
 
+// Off until asked for when the browser saves data or the device is very weak.
+const light =
+  navigator.connection?.saveData === true || navigator.deviceMemory <= 2;
+
 function load() {
   try {
-    return globalThis.localStorage.getItem(KEYBOARD_KEY) !== "off";
+    const choice = globalThis.localStorage.getItem(KEYBOARD_KEY);
+    return choice ? choice !== "off" : !light;
   } catch {
-    return true;
+    return !light;
   }
 }
 

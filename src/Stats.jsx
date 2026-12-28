@@ -1,32 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
-import { formatMode, loadHistory } from "./history.js";
+import { fmtDate, formatMode, isPracticeMode, loadHistory } from "./history.js";
 import PaceChart from "./PaceChart.jsx";
 import MissedKeysChart from "./MissedKeysChart.jsx";
+import MissedKeyboard from "./MissedKeyboard.jsx";
+import ProgressSummary from "./ProgressSummary.jsx";
 import RunTrends from "./RunTrends.jsx";
 import useRunHistory from "./useRunHistory.js";
 import { RUN_PAGE_SIZE } from "./cloudHistory.js";
 
-const fmtDate = (iso) =>
-  new Date(iso).toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+const TABS = [
+  ["trends", "Progress"],
+  ["runs", "Past tests"],
+];
+
+function mostUsedMode(runs) {
+  const counts = {};
+  for (const { mode, wpm } of runs)
+    if (wpm > 0 && !isPracticeMode(mode))
+      counts[mode] = (counts[mode] || 0) + 1;
+  return Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0] || "all";
+}
 
 export default function Stats({
   user,
   onLogin,
   onBack,
+  onPractice,
   freshRun,
   embedded = false,
   cloudModes = [],
 }) {
   const [source, setSource] = useState("local");
-  const [mode, setMode] = useState("all");
   const [discovered, setDiscovered] = useState({ account: null, modes: [] });
   const detailHeading = useRef(null);
   const focusDetail = useRef(false);
@@ -38,6 +43,15 @@ export default function Stats({
       ),
     [freshRun],
   );
+  const [tab, setTab] = useState("trends");
+  // Each tab keeps its own filter. A trend needs runs that compare, so it opens
+  // on the mode used most; the run list opens on everything.
+  const [filters, setFilters] = useState(() => ({
+    trends: mostUsedMode(localRuns),
+    runs: "all",
+  }));
+  const mode = filters[tab];
+  const setMode = (value) => setFilters({ ...filters, [tab]: value });
   const history = useRunHistory({
     source,
     userId: user?.id,
@@ -78,29 +92,8 @@ export default function Stats({
           ],
     ),
   ];
-  const recent = history.overview;
-  const daily = useMemo(() => {
-    const days = new Map();
-    for (const run of recent) {
-      const day = run.created_at.slice(0, 10);
-      const values = days.get(day) || [];
-      values.push(run.wpm);
-      days.set(day, values);
-    }
-    return [...days]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([label, values], index) => ({
-        label,
-        second: index + 1,
-        net: Math.round(
-          values.reduce((sum, value) => sum + value, 0) / values.length,
-        ),
-      }));
-  }, [recent]);
-  const bests = {};
-  for (const run of recent)
-    if (!bests[run.mode] || run.wpm > bests[run.mode].wpm)
-      bests[run.mode] = run;
+  // A test nobody typed in says nothing about speed.
+  const recent = history.overview.filter((run) => run.wpm > 0);
   const selectedIndex = history.rows.findIndex(
     (run) => run.id === history.selected?.id,
   );
@@ -121,10 +114,26 @@ export default function Stats({
     if (next) selectRun(next);
     else changePage(history.page + direction, direction < 0 ? "last" : "first");
   }
+  function moveTab(event) {
+    const index = TABS.findIndex(([id]) => id === tab);
+    const next = {
+      ArrowRight: (index + 1) % TABS.length,
+      ArrowLeft: (index + TABS.length - 1) % TABS.length,
+      Home: 0,
+      End: TABS.length - 1,
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    setTab(TABS[next][0]);
+    event.currentTarget.children[next].focus();
+  }
   function changeSource(next) {
     focusDetail.current = false;
     setSource(next);
-    setMode("all");
+    setFilters({
+      trends: next === "local" ? mostUsedMode(localRuns) : "all",
+      runs: "all",
+    });
   }
 
   return (
@@ -133,55 +142,15 @@ export default function Stats({
         <div>
           {embedded ? (
             <h2 id="history" tabIndex={-1}>
-              Your record.
+              Your progress.
             </h2>
           ) : (
-            <h1 tabIndex={-1}>Your record.</h1>
-          )}
-          <p>Browse your runs. Inspect your pace and missed keys.</p>
-        </div>
-        <button className="brutal-btn" onClick={onBack}>
-          Back to typing
-        </button>
-      </div>
-      <div className="history-toolbar">
-        <div className="segmented" role="group" aria-label="History source">
-          <button
-            aria-pressed={source === "local"}
-            onClick={() => changeSource("local")}
-          >
-            This device
-          </button>
-          {supabase && (
-            <button
-              aria-pressed={source === "cloud"}
-              onClick={() => changeSource("cloud")}
-            >
-              Cloud
-            </button>
+            <h1 tabIndex={-1}>Your progress.</h1>
           )}
         </div>
-        <p className="muted">
-          {source === "local"
-            ? "Up to 50 runs retained in this browser."
-            : "Browse every cloud-saved run, newest first."}
-        </p>
-      </div>
-      {source === "cloud" && !user ? (
-        <section className="state-panel">
-          <h2>Keep your runs across devices.</h2>
-          <p>
-            Log in to view cloud history. Your local runs are available on this
-            device.
-          </p>
-          <button className="brutal-btn primary" onClick={onLogin}>
-            Log in
-          </button>
-        </section>
-      ) : (
-        <>
+        {(source === "local" || user) && (
           <label className="mode-filter">
-            Compare a mode
+            Test type
             <select
               value={mode}
               onChange={(event) => {
@@ -189,7 +158,7 @@ export default function Stats({
                 setMode(event.target.value);
               }}
             >
-              <option value="all">All modes</option>
+              <option value="all">All tests</option>
               {modes.map((value) => (
                 <option key={value} value={value}>
                   {formatMode(value)}
@@ -197,267 +166,309 @@ export default function Stats({
               ))}
             </select>
           </label>
-          <section className="history-chart" aria-label="Recent-run overview">
-            <div className="section-heading">
-              <h2>Recent-run trends</h2>
-              <p>
-                Latest {recent.length} standard{" "}
-                {recent.length === 1 ? "run" : "runs"}
-                {mode === "all"
-                  ? " across all modes"
-                  : ` in ${formatMode(mode)}`}
-                . Custom practice is excluded. Browsing older pages does not
-                change these trends.
-              </p>
-            </div>
-            {history.overviewLoading ? (
-              <p role="status" className="empty-copy">
-                Loading recent-run trends...
-              </p>
-            ) : history.overviewError ? (
-              <div role="alert">
-                <p>{history.overviewError}</p>
-                <button className="brutal-btn" onClick={history.retryOverview}>
-                  Retry recent-run trends
-                </button>
-              </div>
+        )}
+      </div>
+      {supabase && (
+        <div className="history-toolbar">
+          <div className="segmented" role="group" aria-label="History source">
+            <button
+              aria-pressed={source === "local"}
+              onClick={() => changeSource("local")}
+            >
+              This device
+            </button>
+            <button
+              aria-pressed={source === "cloud"}
+              onClick={() => changeSource("cloud")}
+            >
+              Cloud
+            </button>
+          </div>
+        </div>
+      )}
+      {source === "cloud" && !user ? (
+        <section className="state-panel">
+          <h2>Keep your tests on every device.</h2>
+          <p>
+            Log in to see tests saved online. Tests taken on this device are
+            under This device.
+          </p>
+          <button className="button primary" onClick={onLogin}>
+            Log in
+          </button>
+        </section>
+      ) : (
+        <>
+          <div
+            className="stats-tabs"
+            role="tablist"
+            aria-label="Your progress"
+            onKeyDown={moveTab}
+          >
+            {TABS.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`stats-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls="stats-panel"
+                tabIndex={tab === id ? 0 : -1}
+                onClick={() => setTab(id)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div
+            className="stats-panel"
+            key={tab}
+            id="stats-panel"
+            role="tabpanel"
+            aria-labelledby={`stats-tab-${tab}`}
+          >
+            {tab === "trends" ? (
+              <section className="history-chart" aria-label="Progress">
+                {history.overviewLoading ? (
+                  <p role="status" className="empty-copy">
+                    Loading your progress...
+                  </p>
+                ) : history.overviewError ? (
+                  <div role="alert">
+                    <p>{history.overviewError}</p>
+                    <button className="button" onClick={history.retryOverview}>
+                      Try again
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {recent.length > 0 ? (
+                      <>
+                        <ProgressSummary runs={recent} />
+                        <RunTrends runs={recent} />
+                        <MissedKeyboard runs={recent} onPractice={onPractice} />
+                      </>
+                    ) : (
+                      <div className="state-panel">
+                        <h3>
+                          No tests {mode === "all" ? "yet" : "of this type"}.
+                        </h3>
+                        <p>
+                          Finish a test to see your speed and accuracy here.
+                        </p>
+                        <button className="button" onClick={onBack}>
+                          Start a test
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
             ) : (
               <>
-                {recent.length > 0 && (
-                  <dl className="history-summary">
-                    <div>
-                      <dt>Recent standard runs</dt>
-                      <dd>{recent.length}</dd>
+                {history.selected && (
+                  <section
+                    className="history-chart run-detail"
+                    aria-labelledby="run-detail-heading"
+                  >
+                    <div className="section-heading">
+                      <h2
+                        id="run-detail-heading"
+                        ref={detailHeading}
+                        tabIndex={-1}
+                      >
+                        {history.selected.wpm} words a minute,{" "}
+                        {history.selected.acc}% of keys right
+                      </h2>
+                      <p>
+                        {formatMode(history.selected.mode)} on{" "}
+                        {fmtDate(history.selected.created_at)}
+                      </p>
                     </div>
-                    <div>
-                      <dt>Best recent WPM</dt>
-                      <dd>{Math.max(...recent.map((run) => run.wpm))}</dd>
+
+                    <div
+                      className="run-pagination"
+                      role="group"
+                      aria-label="Browse tests one by one"
+                    >
+                      <button
+                        className="button"
+                        disabled={
+                          history.loading ||
+                          (selectedIndex === 0 && history.page === 0)
+                        }
+                        onClick={() => adjacent(-1)}
+                      >
+                        Newer test
+                      </button>
+                      <button
+                        className="button"
+                        disabled={
+                          history.loading ||
+                          (selectedIndex === history.rows.length - 1 &&
+                            !history.hasMore)
+                        }
+                        onClick={() => adjacent(1)}
+                      >
+                        Older test
+                      </button>
                     </div>
-                    <div>
-                      <dt>Average recent WPM</dt>
-                      <dd>
-                        {Math.round(
-                          recent.reduce((sum, run) => sum + run.wpm, 0) /
-                            recent.length,
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                )}
-                <RunTrends runs={recent} />
-                {recent.length > 0 && (
-                  <>
-                    <PaceChart
-                      kind="history"
-                      samples={daily}
-                      label={`Daily average WPM: ${daily[0]?.label} to ${daily.at(-1)?.label} UTC`}
-                    />
-                    <details className="sample-details">
-                      <summary>
-                        View best scores by mode in these recent runs
-                      </summary>
-                      <div className="best-list">
-                        {Object.values(bests).map((run) => (
-                          <div key={run.mode}>
-                            <span>{formatMode(run.mode)}</span>
-                            <strong>
-                              {run.wpm} <small>WPM</small>
-                            </strong>
-                            <span>{run.acc}% accuracy</span>
-                          </div>
-                        ))}
-                      </div>
-                    </details>
-                  </>
-                )}
-              </>
-            )}
-          </section>
-          {history.selected && (
-            <section
-              className="history-chart run-detail"
-              aria-labelledby="run-detail-heading"
-            >
-              <div className="section-heading">
-                <h2 id="run-detail-heading" ref={detailHeading} tabIndex={-1}>
-                  Charts for this run
-                </h2>
-                <p>
-                  {formatMode(history.selected.mode)} /{" "}
-                  {fmtDate(history.selected.created_at)}
-                </p>
-              </div>
-              <p className="run-score" role="status">
-                {history.selected.wpm} WPM / {history.selected.acc}% accuracy
-              </p>
-              <div
-                className="run-pagination"
-                role="group"
-                aria-label="Browse individual runs"
-              >
-                <button
-                  className="brutal-btn"
-                  disabled={
-                    history.loading ||
-                    (selectedIndex === 0 && history.page === 0)
-                  }
-                  onClick={() => adjacent(-1)}
-                >
-                  Previous run
-                </button>
-                <button
-                  className="brutal-btn"
-                  disabled={
-                    history.loading ||
-                    (selectedIndex === history.rows.length - 1 &&
-                      !history.hasMore)
-                  }
-                  onClick={() => adjacent(1)}
-                >
-                  Next run
-                </button>
-              </div>
-              {history.detailLoading ? (
-                <p className="empty-copy" role="status">
-                  Loading charts for this run...
-                </p>
-              ) : history.detailError ? (
-                <div role="alert">
-                  <p>{history.detailError}</p>
-                  <button className="brutal-btn" onClick={history.retryDetails}>
-                    Retry run charts
-                  </button>
-                </div>
-              ) : (
-                history.details && (
-                  <>
-                    <PaceChart
-                      samples={
-                        Array.isArray(history.details.samples)
-                          ? history.details.samples
-                          : []
-                      }
-                      showRaw
-                      label="Net and raw WPM during this run"
-                    />
-                    <MissedKeysChart missed={history.details.missed_keys} />
-                  </>
-                )
-              )}
-            </section>
-          )}
-          <section className="run-browser" aria-label="Saved run browser">
-            <div className="section-heading">
-              <h2>Saved runs</h2>
-              <p>20 runs per page. Choose a run to view its charts above.</p>
-            </div>
-            {history.loading && <p role="status">Loading cloud runs...</p>}
-            {history.pageError && (
-              <div role="alert">
-                <p>{history.pageError}</p>
-                <button
-                  className="brutal-btn"
-                  onClick={() => {
-                    focusDetail.current = true;
-                    history.retryPage();
-                  }}
-                >
-                  Retry cloud history
-                </button>
-              </div>
-            )}
-            {!history.loading && !history.pageError && !history.rows.length && (
-              <div className="state-panel">
-                <h3>
-                  {mode === "all"
-                    ? "No finished runs yet."
-                    : "No saved runs in this mode."}
-                </h3>
-                <p>
-                  {mode === "all"
-                    ? "Complete a typing test to see its scores and charts here."
-                    : "Choose another mode or complete a test in this mode."}
-                </p>
-                <button className="brutal-btn" onClick={onBack}>
-                  Start a test
-                </button>
-              </div>
-            )}
-            {history.rows.length > 0 && (
-              <>
-                <div
-                  className="table-scroll"
-                  tabIndex={0}
-                  role="region"
-                  aria-label="Saved runs"
-                >
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Finished</th>
-                        <th scope="col">Mode</th>
-                        <th scope="col">WPM</th>
-                        <th scope="col">Accuracy</th>
-                        <th scope="col">Charts</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {history.rows.map((run) => (
-                        <tr
-                          key={run.id}
-                          className={
-                            history.selected?.id === run.id
-                              ? "selected-row"
-                              : ""
-                          }
+                    {history.detailLoading ? (
+                      <p className="empty-copy" role="status">
+                        Loading this test...
+                      </p>
+                    ) : history.detailError ? (
+                      <div role="alert">
+                        <p>{history.detailError}</p>
+                        <button
+                          className="button"
+                          onClick={history.retryDetails}
                         >
-                          <td>{fmtDate(run.created_at)}</td>
-                          <td>{formatMode(run.mode)}</td>
-                          <td>{run.wpm}</td>
-                          <td>{run.acc}%</td>
-                          <td>
-                            <button
-                              className="score-link"
-                              aria-pressed={history.selected?.id === run.id}
-                              aria-label={`View charts for ${run.wpm} WPM run from ${fmtDate(run.created_at)}`}
-                              onClick={() => selectRun(run)}
-                            >
-                              View charts
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <div
-                  className="run-pagination"
-                  role="group"
-                  aria-label="Run history pages"
-                >
-                  <button
-                    className="brutal-btn"
-                    disabled={history.loading || history.page === 0}
-                    onClick={() => changePage(history.page - 1)}
-                  >
-                    Previous page
-                  </button>
-                  <p role="status">
-                    Page {history.page + 1} / Runs{" "}
-                    {history.page * RUN_PAGE_SIZE + 1}–
-                    {history.page * RUN_PAGE_SIZE + history.rows.length}
-                  </p>
-                  <button
-                    className="brutal-btn"
-                    disabled={history.loading || !history.hasMore}
-                    onClick={() => changePage(history.page + 1)}
-                  >
-                    Next page
-                  </button>
-                </div>
+                          Try again
+                        </button>
+                      </div>
+                    ) : (
+                      history.details && (
+                        <>
+                          <PaceChart
+                            samples={
+                              Array.isArray(history.details.samples)
+                                ? history.details.samples
+                                : []
+                            }
+                          />
+                          <MissedKeysChart
+                            missed={history.details.missed_keys}
+                          />
+                        </>
+                      )
+                    )}
+                  </section>
+                )}
+                <section className="run-browser" aria-label="Past tests">
+                  <div className="section-heading">
+                    <h2>All tests</h2>
+                    {source === "local" && (
+                      <p>Your latest 50 tests are kept.</p>
+                    )}
+                  </div>
+                  {history.loading && (
+                    <p role="status">Loading your tests...</p>
+                  )}
+                  {history.pageError && (
+                    <div role="alert">
+                      <p>{history.pageError}</p>
+                      <button
+                        className="button"
+                        onClick={() => {
+                          focusDetail.current = true;
+                          history.retryPage();
+                        }}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  )}
+                  {!history.loading &&
+                    !history.pageError &&
+                    !history.rows.length && (
+                      <div className="state-panel">
+                        <h3>
+                          {mode === "all"
+                            ? "No tests yet."
+                            : "No tests of this type."}
+                        </h3>
+                        <p>
+                          {mode === "all"
+                            ? "Finish a typing test and it will show up here."
+                            : "Pick another test type, or take one of these."}
+                        </p>
+                        <button className="button" onClick={onBack}>
+                          Start a test
+                        </button>
+                      </div>
+                    )}
+                  {history.rows.length > 0 && (
+                    <>
+                      <div
+                        className="table-scroll"
+                        tabIndex={0}
+                        role="region"
+                        aria-label="All tests"
+                      >
+                        <table>
+                          <thead>
+                            <tr>
+                              <th scope="col">Date</th>
+                              {mode === "all" && <th scope="col">Test type</th>}
+                              <th scope="col">Words a minute</th>
+                              <th scope="col">Accuracy</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {history.rows.map((run) => (
+                              <tr
+                                key={run.id}
+                                className={
+                                  history.selected?.id === run.id
+                                    ? "selected-row"
+                                    : ""
+                                }
+                              >
+                                <td>
+                                  <button
+                                    className="text-button run-link"
+                                    aria-pressed={
+                                      history.selected?.id === run.id
+                                    }
+                                    aria-label={`${fmtDate(run.created_at)}, view charts`}
+                                    onClick={() => selectRun(run)}
+                                  >
+                                    {fmtDate(run.created_at)}
+                                  </button>
+                                </td>
+                                {mode === "all" && (
+                                  <td>{formatMode(run.mode)}</td>
+                                )}
+                                <td>{run.wpm}</td>
+                                <td>{run.acc}%</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      {(history.page > 0 || history.hasMore) && (
+                        <div
+                          className="run-pagination"
+                          role="group"
+                          aria-label="More tests"
+                        >
+                          <button
+                            className="button"
+                            disabled={history.loading || history.page === 0}
+                            onClick={() => changePage(history.page - 1)}
+                          >
+                            Newer tests
+                          </button>
+                          <p role="status">
+                            Tests {history.page * RUN_PAGE_SIZE + 1}–
+                            {history.page * RUN_PAGE_SIZE + history.rows.length}
+                          </p>
+                          <button
+                            className="button"
+                            disabled={history.loading || !history.hasMore}
+                            onClick={() => changePage(history.page + 1)}
+                          >
+                            Older tests
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </section>
               </>
             )}
-          </section>
+          </div>
         </>
       )}
     </div>

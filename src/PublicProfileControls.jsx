@@ -173,7 +173,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
       ) : !profile ? (
         <>
           <p role="alert">{error}</p>
-          <button className="brutal-btn" onClick={() => setRetry((n) => n + 1)}>
+          <button className="button" onClick={() => setRetry((n) => n + 1)}>
             Retry profile settings
           </button>
         </>
@@ -204,7 +204,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                   aria-invalid={!!invalid}
                 />
                 <button
-                  className="brutal-btn primary"
+                  className="button primary"
                   disabled={pending || !!invalid || !handle}
                 >
                   {pending ? "Publishing..." : "Publish profile"}
@@ -247,14 +247,14 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                       aria-invalid={!!invalid}
                     />
                     <button
-                      className="brutal-btn primary"
+                      className="button primary"
                       disabled={pending || !!invalid || !handle}
                     >
                       {pending ? "Saving..." : "Save handle"}
                     </button>
                     <button
                       type="button"
-                      className="brutal-btn"
+                      className="button"
                       disabled={pending}
                       onClick={() => {
                         setHandle(profile.handle);
@@ -268,7 +268,8 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                   </div>
                   <p id="edit-handle-rules" className="muted">
                     3–20 letters or digits, with single hyphens between words.
-                    Handles become lowercase.
+                    {profile.published &&
+                      " Your current public link will stop working."}
                   </p>
                   <p id="edit-handle-feedback" role="status">
                     {invalid}
@@ -277,7 +278,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
               ) : (
                 <button
                   ref={editTrigger}
-                  className="brutal-btn"
+                  className="button"
                   disabled={pending}
                   onClick={() => {
                     setEditing(true);
@@ -302,7 +303,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                   onFocus={(event) => event.target.select()}
                 />
                 {profile.published && (
-                  <button className="brutal-btn" onClick={copyUrl}>
+                  <button className="button" onClick={copyUrl}>
                     Copy URL
                   </button>
                 )}
@@ -314,7 +315,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                     and saved runs remain.
                   </p>
                   <button
-                    className="brutal-btn"
+                    className="button"
                     disabled={pending || editing}
                     onClick={() => publish(false)}
                   >
@@ -325,7 +326,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                 </>
               ) : (
                 <button
-                  className="brutal-btn primary"
+                  className="button primary"
                   disabled={pending || editing}
                   onClick={() => publish(true)}
                 >
@@ -337,7 +338,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
           <p role="alert">{error}</p>
           {error && (
             <button
-              className="brutal-btn"
+              className="button"
               disabled={pending}
               onClick={() => setRetry((n) => n + 1)}
             >

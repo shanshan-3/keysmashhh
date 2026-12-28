@@ -104,7 +104,7 @@ export default function useAuth(onCallbackComplete) {
               options: { redirectTo: callbackUrl() },
             })
           : await supabase.auth.signInWithOtp({
-              email: email.trim(),
+              email: email.trim().toLowerCase(),
               options: { emailRedirectTo: callbackUrl() },
             });
       setAuthMsg(

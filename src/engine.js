@@ -1,10 +1,13 @@
+import { WORDS_V2 } from "./words.js";
+
 const WORDS_V1 =
   "the be to of and a in that have I it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is are had has were been was will would can should may might must shall do does did have has had will would there here where when what which who whom whose that this these those then than that with from into over after before between through during under again once here there when where why how all any both each few more most other some such no nor not only own same so than too very can will just don should now".split(
     " ",
   );
-export const WORD_SET_VERSION = 1;
+export const WORD_SET_VERSION = 2;
+export const WORD_SET_VERSIONS = [1, 2];
 
-function mulberry32(seed) {
+export function randomFromSeed(seed) {
   let t = seed >>> 0;
   return () => {
     t += 0x6d2b79f5;
@@ -15,12 +18,17 @@ function mulberry32(seed) {
 }
 
 export function streamWords(seed, count, version = WORD_SET_VERSION) {
-  if (version !== 1) throw new Error("Unsupported word set");
-  const rand = mulberry32(seed);
-  return Array.from(
-    { length: count },
-    () => WORDS_V1[Math.floor(rand() * WORDS_V1.length)],
-  );
+  if (!WORD_SET_VERSIONS.includes(version))
+    throw new Error("Unsupported word set");
+  const rand = randomFromSeed(seed);
+  const list = version === 1 ? WORDS_V1 : WORDS_V2;
+  const words = [];
+  while (words.length < count) {
+    const word = list[Math.floor(rand() * list.length)];
+    // Version 1 allowed the same word twice in a row; its ghosts rely on that.
+    if (version === 1 || word !== words.at(-1)) words.push(word);
+  }
+  return words;
 }
 
 export function scoreRun({ correctChars, keystrokes, seconds }) {
@@ -56,7 +64,10 @@ export function perSecondWpm({ correctDelta, keyDelta, seconds = 1 }) {
   };
 }
 
-export function sampleProgress(samples, { seconds, correctChars, keystrokes }) {
+export function sampleProgress(
+  samples,
+  { seconds, correctChars, keystrokes, missed = 0 },
+) {
   const previous = samples.at(-1) || {
     second: 0,
     correctChars: 0,
@@ -69,6 +80,7 @@ export function sampleProgress(samples, { seconds, correctChars, keystrokes }) {
       second: seconds,
       correctChars,
       keystrokes,
+      missed,
       ...perSecondWpm({
         correctDelta: correctChars - previous.correctChars,
         keyDelta: keystrokes - previous.keystrokes,

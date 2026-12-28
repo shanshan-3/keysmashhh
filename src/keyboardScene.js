@@ -3,7 +3,7 @@ import {
   Color,
   DirectionalLight,
   Group,
-  PerspectiveCamera,
+  OrthographicCamera,
   PMREMGenerator,
   Scene,
   Vector3,
@@ -15,7 +15,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const MODEL_URL = "/models/keyboard.glb";
 const PRESS_DEPTH = 3;
 const PRESS_MS = 45;
-const VIEW_DIRECTION = new Vector3(0, 1, 0.62).normalize();
+// Nearly overhead, leaning just enough for a key press to be visible.
+const VIEW_DIRECTION = new Vector3(0, 1, 0.3).normalize();
 
 // Key nodes in the model are named after KeyboardEvent.code values.
 export async function createKeyboardScene(container, signal) {
@@ -44,7 +45,6 @@ export async function createKeyboardScene(container, signal) {
   root.add(model.scene);
   scene.add(root);
   const bounds = new Box3().setFromObject(root);
-  const size = bounds.getSize(new Vector3());
   model.scene.position.sub(bounds.getCenter(new Vector3()));
 
   const materials = new Set();
@@ -54,9 +54,9 @@ export async function createKeyboardScene(container, signal) {
   for (const node of model.scene.getObjectByName("Keys").children) {
     if (!pressedMaterial) {
       pressedMaterial = node.material.clone();
-      pressedMaterial.emissive = new Color("#fdee00");
+      pressedMaterial.emissive = new Color("#8fd07f");
       pressedMaterial.emissiveIntensity = 0.22;
-      pressedMaterial.color.set("#fdee00");
+      pressedMaterial.color.set("#8fd07f");
       materials.add(pressedMaterial);
     }
     keys.set(node.name, {
@@ -68,7 +68,26 @@ export async function createKeyboardScene(container, signal) {
     });
   }
 
-  const camera = new PerspectiveCamera(20, 1, 1, 20000);
+  // Without perspective the sides stay parallel, so the keyboard faces the typist.
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+  camera.position.copy(VIEW_DIRECTION).multiplyScalar(2000);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const view = new Box3();
+  const point = new Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((node) => {
+    const position = node.geometry?.attributes.position;
+    for (let i = 0; i < (position?.count ?? 0); i++)
+      view.expandByPoint(
+        point
+          .fromBufferAttribute(position, i)
+          .applyMatrix4(node.matrixWorld)
+          .applyMatrix4(camera.matrixWorldInverse),
+      );
+  });
+  const viewSize = view.getSize(new Vector3()).multiplyScalar(1.01);
+  const viewCenter = view.getCenter(new Vector3());
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let last = 0;
@@ -103,11 +122,11 @@ export async function createKeyboardScene(container, signal) {
     if (!width || !height) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
-    camera.aspect = width / height;
-    const halfWidth = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
-    const distance = (size.x * 0.52) / halfWidth + size.z / 2;
-    camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance);
-    camera.lookAt(0, 0, 0);
+    const scale = Math.max(viewSize.x / width, viewSize.y / height) / 2;
+    camera.left = viewCenter.x - width * scale;
+    camera.right = viewCenter.x + width * scale;
+    camera.top = viewCenter.y + height * scale;
+    camera.bottom = viewCenter.y - height * scale;
     camera.updateProjectionMatrix();
     request();
   }

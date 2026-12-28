@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { clackety } from "clackety";
+import Switch from "./Switch.jsx";
 import {
   isTypingKey,
   loadKeySounds,
@@ -7,7 +8,7 @@ import {
   SOUND_PACKS,
 } from "./keySounds.js";
 
-export default function KeySounds({ onDone }) {
+export default function KeySounds() {
   const [settings, setSettings] = useState(loadKeySounds);
   const [failed, setFailed] = useState(false);
   const keyboardRef = useRef(null);
@@ -80,24 +81,16 @@ export default function KeySounds({ onDone }) {
   }, [on, volume]);
 
   return (
-    <fieldset className="key-sounds">
-      <legend>Key sounds</legend>
+    <div className="key-sounds">
       <div className="key-sounds-controls">
-        <div className="segmented">
-          <button
-            type="button"
-            aria-label="Key sounds"
-            aria-pressed={on}
-            onClick={(event) => {
-              previewRef.current = !on;
-              change({ on: !on });
-              // Mouse users go straight back to typing; keyboard focus stays put.
-              if (event.detail > 0) onDone();
-            }}
-          >
-            {on ? "On" : "Off"}
-          </button>
-        </div>
+        <Switch
+          label="Key sounds"
+          checked={on}
+          onChange={() => {
+            previewRef.current = !on;
+            change({ on: !on });
+          }}
+        />
         {on && (
           <>
             <select
@@ -136,6 +129,6 @@ export default function KeySounds({ onDone }) {
       <p role="status">
         {on && failed && "This sound could not load. Try another switch."}
       </p>
-    </fieldset>
+    </div>
   );
 }
