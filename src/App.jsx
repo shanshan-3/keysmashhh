@@ -24,6 +24,7 @@ import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
+import KeySounds from "./KeySounds.jsx";
 import AuthDialog from "./AuthDialog.jsx";
 import RunResults from "./RunResults.jsx";
 import useAuth from "./useAuth.js";
@@ -844,6 +845,7 @@ export default function App() {
                       </div>
                     </fieldset>
                   )}
+                  <KeySounds onDone={() => inputRef.current?.focus()} />
                   <p className="settings-note">
                     {custom
                       ? "Custom practice repeats until the timer ends. Scores stay on this device."
