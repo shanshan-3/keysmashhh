@@ -6,6 +6,7 @@ The app includes:
 
 - Timed tests with 15, 30, 60, and 120-second options.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.
+- Optional mechanical keyboard sounds with 22 switches and a volume control, for physical keyboards. See [sound credits](public/sound-credits.txt).
 - Results with WPM, accuracy, consistency, raw and net WPM charts, and missed-key bars with exact counts.
 - Past-run browsing with mode filters, 20 runs per page, individual run charts, and Previous/Next controls.
 - WPM and accuracy trends for the latest 30 standard runs, plus daily averages and personal bests.
@@ -43,7 +44,7 @@ Vite provides the development server and builds the application into static file
 
 ### Local persistence
 
-Browser local storage holds recent runs, standard personal bests, and the applied custom text and timer. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
+Browser local storage holds recent runs, standard personal bests, the applied custom text and timer, and key sound settings. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
 
 ### Authentication and cloud data
 

@@ -305,6 +305,32 @@ legend {
 fieldset:disabled .segmented button:not([aria-pressed="true"]) {
   color: #4b5563;
 }
+.key-sounds-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.key-sounds-volume {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
+}
+.key-sounds-volume input {
+  width: 120px;
+  accent-color: var(--ink);
+}
+.key-sounds-volume output {
+  min-width: 5ch;
+}
+/* On-screen keyboards do not report which key was pressed. */
+@media (pointer: coarse) {
+  .key-sounds {
+    display: none;
+  }
+}
 .settings-note {
   width: 100%;
   font-size: 16px;
