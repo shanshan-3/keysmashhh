@@ -1,0 +1,9 @@
+keyboard.glb
+
+"Custom - Mechanical Keyboard" by unknown.fbx (Sketchfab user ibrahimtaha.fbx)
+https://sketchfab.com/3d-models/custom-mechanical-keyboard-90d61eec0c484332ab562c5f4eda6f52
+Licensed under Creative Commons Attribution 4.0
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: split the keys into separate named parts, and resized and converted
+the textures to WebP.

@@ -401,6 +401,24 @@ fieldset:disabled .segmented button:not([aria-pressed="true"]) {
   min-height: 320px;
   cursor: text;
 }
+.has-keyboard .typing-card {
+  min-height: 180px;
+}
+.typing-keyboard {
+  width: 100%;
+  max-width: 720px;
+  margin: 24px auto 0;
+}
+.typing-keyboard-view {
+  aspect-ratio: 14 / 5;
+}
+.typing-keyboard-view canvas {
+  display: block;
+}
+.typing-keyboard-credit {
+  text-align: center;
+  font-size: 14px;
+}
 .typing-card:has(.typing-input:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 6px;

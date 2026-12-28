@@ -25,6 +25,8 @@ import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
 import KeySounds from "./KeySounds.jsx";
+import TypingKeyboard from "./TypingKeyboard.jsx";
+import useKeyboardView from "./useKeyboardView.js";
 import AuthDialog from "./AuthDialog.jsx";
 import RunResults from "./RunResults.jsx";
 import useAuth from "./useAuth.js";
@@ -120,6 +122,7 @@ export default function App() {
   const words = custom ? target.split(" ") : standardWords;
   const [freshRun, setFreshRun] = useState(0);
   const [saveStatus, setSaveStatus] = useState("");
+  const keyboardView = useKeyboardView();
   const inputRef = useRef(null);
   const cardRef = useRef(null);
   const resultRef = useRef(null);
@@ -846,6 +849,24 @@ export default function App() {
                     </fieldset>
                   )}
                   <KeySounds onDone={() => inputRef.current?.focus()} />
+                  {keyboardView.supported && (
+                    <fieldset>
+                      <legend>3D keyboard</legend>
+                      <div className="segmented">
+                        <button
+                          type="button"
+                          aria-label="3D keyboard"
+                          aria-pressed={keyboardView.shown}
+                          onClick={(e) => {
+                            keyboardView.toggle();
+                            if (e.detail > 0) inputRef.current?.focus();
+                          }}
+                        >
+                          {keyboardView.shown ? "On" : "Off"}
+                        </button>
+                      </div>
+                    </fieldset>
+                  )}
                   <p className="settings-note">
                     {custom
                       ? "Custom practice repeats until the timer ends. Scores stay on this device."
@@ -922,7 +943,9 @@ export default function App() {
                 )}
               </div>
               {!result ? (
-                <div className="test-stage">
+                <div
+                  className={`test-stage${keyboardView.shown ? " has-keyboard" : ""}`}
+                >
                   <div
                     className={`typing-card ${focused ? "is-focused" : ""}`}
                     ref={cardRef}
@@ -1091,6 +1114,7 @@ export default function App() {
                       <div style={{ width: `${progress}%` }} />
                     </div>
                   </div>
+                  {keyboardView.shown && <TypingKeyboard active={active} />}
                   <div className="test-bottom">
                     <p id="typing-help">
                       <kbd>Tab</kbd> restart <span>/</span> <kbd>Esc</kbd> leave
