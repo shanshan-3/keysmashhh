@@ -43,11 +43,14 @@ import {
   utcDateKey,
 } from "./daily.js";
 import {
+  addPairTime,
   missedPracticeWords,
   normalizeMissedWord,
+  slowestPairs,
   weakestKeys,
   weakKeyWords,
 } from "./weakKeys.js";
+import { quoteAt } from "./quotes.js";
 import { codesForChar } from "./keyCodes.js";
 import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
@@ -143,12 +146,20 @@ export default function App() {
   );
   const [customError, setCustomError] = useState("");
   const [focusKeys, setFocusKeys] = useState([]);
+  const [focusPairs, setFocusPairs] = useState([]);
+  const [quoteLength, setQuoteLength] = useState("medium");
+  const [quoteTurn, setQuoteTurn] = useState(() =>
+    Math.floor(Math.random() * 1000),
+  );
   const [run, setRun] = useState(idleRun);
   const runRef = useRef(run);
   const samplesRef = useRef([]);
   const missedRef = useRef({});
   const attemptsRef = useRef({});
   const missedWordsRef = useRef([]);
+  const pairTimesRef = useRef({});
+  // The last letter typed correctly, to time the next one from.
+  const lastLetterRef = useRef(null);
   const keyboardRef = useRef(null);
   const lastPressedRef = useRef(null);
   const [ghost, setGhost] = useState(null);
@@ -241,12 +252,19 @@ export default function App() {
     page !== "race" &&
     !ghost &&
     !missed;
-  const weak =
-    !fixedTest && textSource === "weak" && page !== "race" && !ghost && !missed;
-  const standard = !fixedTest && !custom && !weak && !missed && !ghost;
+  const ownTest = !fixedTest && page !== "race" && !ghost && !missed;
+  const weak = ownTest && textSource === "weak";
+  const pairs = ownTest && textSource === "pairs";
+  const quotes = ownTest && textSource === "quote";
+  const quote = useMemo(
+    () => (quotes ? quoteAt(quoteLength, quoteTurn) : null),
+    [quotes, quoteLength, quoteTurn],
+  );
+  const standard =
+    !fixedTest && !custom && !weak && !pairs && !quotes && !missed && !ghost;
   const practice = fixedTest
     ? fixedTest.practice !== false
-    : !ghost && (custom || weak || missed);
+    : !ghost && (custom || weak || pairs || quotes || missed);
   const activePunctuation = fixedTest
     ? false
     : ghost
@@ -281,19 +299,26 @@ export default function App() {
               punctuation: false,
               numbers: false,
             }
-          : endsOn === "time"
+          : quote
             ? {
-                seconds: duration,
-                words: null,
-                punctuation: activePunctuation,
-                numbers: activeNumbers,
-              }
-            : {
                 seconds: null,
-                words: wordCount,
-                punctuation: activePunctuation,
-                numbers: activeNumbers,
-              };
+                words: quote.text.split(" ").length,
+                punctuation: false,
+                numbers: false,
+              }
+            : endsOn === "time"
+              ? {
+                  seconds: duration,
+                  words: null,
+                  punctuation: activePunctuation,
+                  numbers: activeNumbers,
+                }
+              : {
+                  seconds: null,
+                  words: wordCount,
+                  punctuation: activePunctuation,
+                  numbers: activeNumbers,
+                };
   const barWords = !custom && endsOn === "words";
   const activeSeed = fixedTest ? fixedTest.seed : seed;
   const wordSetVersion = fixedTest
@@ -308,10 +333,18 @@ export default function App() {
       const text = customTarget(customText, (textSteps + 4) * TEXT_STEP);
       return text ? text.split(" ") : [];
     }
+    if (quote) return quote.text.split(" ");
     // The shortest word and its space take two characters.
     const count = limits.words ?? ((textSteps + 2) * TEXT_STEP) / 2;
     if (missed) return missedPracticeWords(activeSeed, count, missedPractice);
     if (weak) return weakKeyWords(activeSeed, count, focusKeys);
+    if (pairs) {
+      return weakKeyWords(
+        activeSeed,
+        count,
+        focusPairs.map(({ pair }) => pair),
+      );
+    }
     const base = streamWords(activeSeed, count, wordSetVersion);
     return activePunctuation || activeNumbers
       ? decorateWords(base, activeSeed, {
@@ -328,8 +361,11 @@ export default function App() {
     missed,
     missedPractice,
     weak,
+    pairs,
+    quote,
     activeSeed,
     focusKeys,
+    focusPairs,
     wordSetVersion,
     activePunctuation,
     activeNumbers,
@@ -361,12 +397,14 @@ export default function App() {
         ? `missed-${MISSED_WORD_COUNT}w`
         : custom
           ? `custom-${limits.seconds}s`
-          : weak
-            ? testMode({
-                seconds: limits.seconds,
-                words: limits.words,
-              }).replace(/^[a-z]+/, "weak")
-            : testMode(limits);
+          : quotes
+            ? `quote-${quoteLength}`
+            : weak || pairs
+              ? testMode({
+                  seconds: limits.seconds,
+                  words: limits.words,
+                }).replace(/^[a-z]+/, textSource)
+              : testMode(limits);
   const pbs = practice ? {} : loadPbs();
   const pb = pbs[bestKey(mode, wordSetVersion)] || null;
   const oldPb = !practice && !ghost && !pb ? oldBest(pbs, limits) : null;
@@ -396,8 +434,13 @@ export default function App() {
     missedRef.current = {};
     attemptsRef.current = {};
     missedWordsRef.current = [];
+    pairTimesRef.current = {};
+    lastLetterRef.current = null;
     lastPressedRef.current = null;
-    setFocusKeys(weakestKeys(loadHistory()));
+    const history = loadHistory();
+    setFocusKeys(weakestKeys(history));
+    setFocusPairs(slowestPairs(history));
+    setQuoteTurn((turn) => turn + 1);
     setGhost(nextGhost);
     setLocalGhostUnavailable(false);
     setStoppedIdle(false);
@@ -471,6 +514,7 @@ export default function App() {
           })),
       key_attempts: { ...attemptsRef.current },
       missed_words: [...missedWordsRef.current],
+      pair_times: { ...pairTimesRef.current },
       id: crypto.randomUUID(),
       created_at: new Date(at).toISOString(),
       raw: Math.round(presses / 5 / (seconds / 60)),
@@ -588,6 +632,8 @@ export default function App() {
       missedRef.current = {};
       attemptsRef.current = {};
       missedWordsRef.current = [];
+      pairTimesRef.current = {};
+      lastLetterRef.current = null;
       lastPressedRef.current = null;
       setStoppedIdle(false);
       setSaveStatus("");
@@ -914,6 +960,7 @@ export default function App() {
     }
     if (next.length < current.typed.length) {
       if (!current.typed.startsWith(next)) return;
+      lastLetterRef.current = null;
       updateRun({
         ...current,
         typed: next,
@@ -929,7 +976,18 @@ export default function App() {
       !next.startsWith(current.typed)
     )
       return;
-    const added = next.slice(current.typed.length);
+    // Phone keyboards turn straight quote marks into curly ones.
+    const added = next
+      .slice(current.typed.length)
+      .split("")
+      .map((char, i) => {
+        const expected = target[current.typed.length + i];
+        if (expected === "'" && /[\u2018\u2019]/.test(char)) return "'";
+        if (expected === '"' && /[\u201c\u201d]/.test(char)) return '"';
+        return char;
+      })
+      .join("");
+    next = current.typed + added;
     const pressed = lastPressedRef.current;
     lastPressedRef.current = null;
     let { combo, bestCombo, reach } = current;
@@ -943,6 +1001,16 @@ export default function App() {
       else if (pos >= reach) combo += 1;
       bestCombo = Math.max(bestCombo, combo);
       reach = Math.max(reach, pos + 1);
+      const last = lastLetterRef.current;
+      if (added.length === 1 && added[i] === expected) {
+        if (last?.pos === pos - 1)
+          addPairTime(
+            pairTimesRef.current,
+            target.slice(pos - 1, pos + 1),
+            at - last.at,
+          );
+        lastLetterRef.current = { pos, at };
+      } else lastLetterRef.current = null;
       if (added[i] !== expected) {
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
         if (expected !== " ") {
@@ -997,8 +1065,20 @@ export default function App() {
     reset({ nextGhost: null, focus: !optionsOpen });
   }
 
+  function chooseQuoteLength(length) {
+    setQuoteLength(length);
+    reset({ nextGhost: null, focus: !optionsOpen });
+  }
+
+  // Custom text and quotes have no choice of time or words, so picking one
+  // goes back to standard text.
+  function leaveFixedText() {
+    if (textSource === "custom" || textSource === "quote")
+      setTextSource("words");
+  }
+
   function chooseEndsOn(value) {
-    if (missed && textSource === "custom") setTextSource("words");
+    if (missed) leaveFixedText();
     setMissedPractice(null);
     setEndsOn(value);
     reset({ nextGhost: null, focus: !optionsOpen });
@@ -1007,7 +1087,7 @@ export default function App() {
   function chooseLimit(amount) {
     if (missed) {
       setMissedPractice(null);
-      if (textSource === "custom") setTextSource("words");
+      leaveFixedText();
       if (barWords) setWordCount(amount);
       else setDuration(amount);
     } else if (custom) {
@@ -1036,6 +1116,11 @@ export default function App() {
   function practiceWeakKeys() {
     navigate("type");
     chooseSource("weak");
+  }
+
+  function practiceSlowPairs() {
+    navigate("type");
+    chooseSource("pairs");
   }
 
   function practiceMissedWords(wordList) {
@@ -1417,6 +1502,9 @@ export default function App() {
     missed,
     custom,
     standard,
+    practicing: weak || pairs,
+    quotes,
+    quoteLength,
     textSource,
     endsOn,
     barWords,
@@ -1426,6 +1514,7 @@ export default function App() {
     punctuation,
     numbers,
     onChooseSource: chooseSource,
+    onChooseQuoteLength: chooseQuoteLength,
     onChooseEndsOn: chooseEndsOn,
     onChooseLimit: chooseLimit,
     onToggleTextOption: toggleTextOption,
@@ -1441,14 +1530,23 @@ export default function App() {
       ? "Race text and settings are locked."
       : missed
         ? `Practicing ${missedPractice.length} ${missedPractice.length === 1 ? "word" : "words"} you missed.`
-        : focusKeys.length
-          ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
-          : "No missed keys yet. Finish a run with a few mistakes to get your focus keys.";
+        : quote
+          ? `From ${quote.source} by ${quote.author}.`
+          : pairs
+            ? focusPairs.length
+              ? `Focusing on ${focusPairs.map(({ pair }) => pair.toUpperCase()).join(", ")}. You type this slower than other letter pairs.`
+              : "No slow pairs yet. Finish a few runs so the app can time your letter pairs."
+            : focusKeys.length
+              ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
+              : "No missed keys yet. Finish a run with a few mistakes to get your focus keys.";
   const phoneSummary = formatPhoneSettingsSummary({
     missed,
     missedCount: missedPractice?.length ?? 0,
     custom,
     weak,
+    pairs,
+    quotes,
+    quoteLength,
     endsOn,
     duration,
     wordCount,
@@ -1488,6 +1586,7 @@ export default function App() {
             onProfileChange={updateOwnerProfile}
             onBack={() => navigate("type")}
             onPractice={practiceWeakKeys}
+            onSlowPairs={practiceSlowPairs}
             onMissedWords={practiceMissedWords}
             onRace={(mode) => navigate(`/profile/race/${mode}`)}
             freshRun={freshRun}
@@ -1498,6 +1597,7 @@ export default function App() {
             onLogin={() => setAuthOpen(true)}
             onBack={() => navigate("type")}
             onPractice={practiceWeakKeys}
+            onSlowPairs={practiceSlowPairs}
             onMissedWords={practiceMissedWords}
             freshRun={freshRun}
           />
@@ -1639,7 +1739,7 @@ export default function App() {
                             />
                           </div>
                         )}
-                        {(custom || ghost || weak || missed) && (
+                        {!standard && (
                           <p className="settings-note">{settingsNote}</p>
                         )}
                         {!ghost && (
@@ -1673,7 +1773,7 @@ export default function App() {
                             onDone={() => inputRef.current?.focus()}
                           />
                         </div>
-                        {(custom || ghost || weak || missed) && (
+                        {!standard && (
                           <p className="settings-note">{settingsNote}</p>
                         )}
                         {custom && (

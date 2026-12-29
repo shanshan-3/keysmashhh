@@ -631,6 +631,7 @@ kbd {
   background: var(--fill);
 }
 .test-settings .segmented button {
+  padding-inline: 9px;
   white-space: nowrap;
 }
 .test-settings > * + * {
@@ -713,9 +714,6 @@ kbd {
   }
   .test-settings > .keyboard-menu {
     position: static;
-  }
-  .test-settings .segmented button {
-    padding-inline: 10px;
   }
   .keyboard-menu-panel {
     left: 0;

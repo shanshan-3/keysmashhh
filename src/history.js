@@ -8,7 +8,7 @@ let sessionOnly = false;
 
 // Practice runs stay on this device and never count as bests.
 export const isPracticeMode = (mode) =>
-  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s)|missed-\d+w|daily-\d+w|room-\d+w)$/.test(
+  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s)|pairs-\d+[ws]|quote-(short|medium|long)|missed-\d+w|daily-\d+w|room-\d+w)$/.test(
     mode || "",
   );
 
@@ -117,8 +117,10 @@ export function formatMode(mode) {
   if (room) return `Friend race, ${room[1]} words`;
   const missed = mode?.match(/^missed-(\d+)w$/);
   if (missed) return `Missed words, ${missed[1]} words`;
+  const quote = mode?.match(/^quote-(short|medium|long)$/);
+  if (quote) return `Quote, ${quote[1]}`;
   const match = mode?.match(
-    /^(time|words|weak)-(?:(\d+)w)?-?(?:(\d+)s)?(?:-(p|n|pn))?$/,
+    /^(time|words|weak|pairs)-(?:(\d+)w)?-?(?:(\d+)s)?(?:-(p|n|pn))?$/,
   );
   if (!match || (match[2] && match[3] && match[4])) return mode;
   const extras =
@@ -137,7 +139,8 @@ export function formatMode(mode) {
     .filter(Boolean)
     .join(", ");
   if (!label) return mode;
-  return match[1] === "weak" ? `Weak keys, ${label}` : label;
+  if (match[1] === "weak") return `Weak keys, ${label}`;
+  return match[1] === "pairs" ? `Slow pairs, ${label}` : label;
 }
 
 export const fmtDate = (iso) =>

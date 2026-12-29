@@ -9,7 +9,8 @@ import ProgressSummary from "./ProgressSummary.jsx";
 import RunTrends from "./RunTrends.jsx";
 import useRunHistory from "./useRunHistory.js";
 import { RUN_PAGE_SIZE } from "./cloudHistory.js";
-import { topMissedWords } from "./weakKeys.js";
+import SlowPairs from "./SlowPairs.jsx";
+import { slowestPairs, topMissedWords } from "./weakKeys.js";
 
 const TABS = [
   ["trends", "Progress"],
@@ -30,6 +31,7 @@ export default function Stats({
   onBack,
   onPractice,
   onMissedWords,
+  onSlowPairs,
   freshRun,
   embedded = false,
   cloudModes = [],
@@ -101,6 +103,7 @@ export default function Stats({
     () => topMissedWords(localRuns, 12),
     [localRuns],
   );
+  const slowPairs = useMemo(() => slowestPairs(localRuns, 6), [localRuns]);
   const selectedIndex = history.rows.findIndex(
     (run) => run.id === history.selected?.id,
   );
@@ -269,12 +272,15 @@ export default function Stats({
                       </div>
                     )}
                     {source === "local" && (
-                      <MissedWords
-                        words={trippedWords}
-                        title="Words that trip you up"
-                        subtitle="Most often missed across your recent tests on this device."
-                        onPractice={onMissedWords}
-                      />
+                      <>
+                        <SlowPairs pairs={slowPairs} onPractice={onSlowPairs} />
+                        <MissedWords
+                          words={trippedWords}
+                          title="Words that trip you up"
+                          subtitle="Most often missed across your recent tests on this device."
+                          onPractice={onMissedWords}
+                        />
+                      </>
                     )}
                   </>
                 )}

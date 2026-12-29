@@ -3,12 +3,18 @@ import {
   DURATIONS,
   WORD_COUNTS,
 } from "./practiceSettings.js";
+import { QUOTE_LENGTHS } from "./quotes.js";
+
+const sentenceCase = (text) => text[0].toUpperCase() + text.slice(1);
 
 export function formatPhoneSettingsSummary({
   missed,
   missedCount,
   custom,
   weak,
+  pairs,
+  quotes,
+  quoteLength,
   endsOn,
   duration,
   wordCount,
@@ -22,11 +28,13 @@ export function formatPhoneSettingsSummary({
   if (custom) {
     return `${customDuration} seconds, Custom`;
   }
+  if (quotes) return `${sentenceCase(quoteLength)} quote`;
   const limit =
     endsOn === "words" ? `${wordCount} words` : `${duration} seconds`;
   if (weak) {
     return `${limit}, Weak keys`;
   }
+  if (pairs) return `${limit}, Slow pairs`;
   const parts = [limit, "Standard"];
   if (punctuation) parts.push("punctuation");
   if (numbers) parts.push("numbers");
@@ -71,6 +79,9 @@ export default function TestSettings({
   missed,
   custom,
   standard,
+  practicing,
+  quotes,
+  quoteLength,
   textSource,
   endsOn,
   barWords,
@@ -80,6 +91,7 @@ export default function TestSettings({
   punctuation,
   numbers,
   onChooseSource,
+  onChooseQuoteLength,
   onChooseEndsOn,
   onChooseLimit,
   onToggleTextOption,
@@ -99,20 +111,64 @@ export default function TestSettings({
         <div className="segmented">
           {[
             ["words", "Standard"],
-            ["weak", "Weak keys"],
+            ["quote", "Quotes"],
+            ["practice", "Practice"],
             ["custom", "Custom"],
           ].map(([source, name]) => (
             <button
               key={source}
               type="button"
-              aria-pressed={!missed && textSource === source}
-              onClick={() => onChooseSource(source)}
+              aria-pressed={
+                !missed &&
+                (source === "practice" ? practicing : textSource === source)
+              }
+              onClick={() => {
+                if (source !== "practice") onChooseSource(source);
+                else if (!practicing) onChooseSource("weak");
+              }}
             >
               {name}
             </button>
           ))}
         </div>
       </fieldset>
+      {practicing && (
+        <fieldset>
+          <legend className={legendClass}>Practice</legend>
+          <div className="segmented">
+            {[
+              ["weak", "Weak keys"],
+              ["pairs", "Slow pairs"],
+            ].map(([source, name]) => (
+              <button
+                key={source}
+                type="button"
+                aria-pressed={textSource === source}
+                onClick={() => onChooseSource(source)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {quotes && (
+        <fieldset>
+          <legend className={legendClass}>Quote length</legend>
+          <div className="segmented">
+            {QUOTE_LENGTHS.map((length) => (
+              <button
+                key={length}
+                type="button"
+                aria-pressed={quoteLength === length}
+                onClick={() => onChooseQuoteLength(length)}
+              >
+                {sentenceCase(length)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {isPanel && custom && (
         <CustomTextEditor
           draft={customDraft}
@@ -122,7 +178,7 @@ export default function TestSettings({
           onApply={onApplyCustomText}
         />
       )}
-      {!custom && (
+      {!custom && !quotes && (
         <fieldset>
           <legend className={legendClass}>Test ends on</legend>
           <div className="segmented">
@@ -142,28 +198,30 @@ export default function TestSettings({
           </div>
         </fieldset>
       )}
-      <fieldset>
-        <legend className={legendClass}>
-          {barWords ? "Word count" : "Time limit"}
-        </legend>
-        <div className="segmented">
-          {(barWords ? WORD_COUNTS : DURATIONS).map((amount) => (
-            <button
-              key={amount}
-              type="button"
-              aria-pressed={
-                !missed &&
-                amount ===
-                  (barWords ? wordCount : custom ? customDuration : duration)
-              }
-              onClick={() => onChooseLimit(amount)}
-            >
-              {amount}
-              {!barWords && <span>s</span>}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      {!quotes && (
+        <fieldset>
+          <legend className={legendClass}>
+            {barWords ? "Word count" : "Time limit"}
+          </legend>
+          <div className="segmented">
+            {(barWords ? WORD_COUNTS : DURATIONS).map((amount) => (
+              <button
+                key={amount}
+                type="button"
+                aria-pressed={
+                  !missed &&
+                  amount ===
+                    (barWords ? wordCount : custom ? customDuration : duration)
+                }
+                onClick={() => onChooseLimit(amount)}
+              >
+                {amount}
+                {!barWords && <span>s</span>}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {(standard || missed) && (
         <fieldset>
           <legend className={legendClass}>
