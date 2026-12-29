@@ -100,7 +100,6 @@
   --key-pop: #4b6040;
   --key-case: #253124;
   --key-glow: #8fd07f;
-  --card-bg: #24352a;
 }
 [data-keys="ember"] {
   --accent: #ad3d0c;
@@ -119,7 +118,6 @@
   --key-pop: #d9531a;
   --key-case: #1f2023;
   --key-glow: #ff8a4c;
-  --card-bg: #26272b;
 }
 [data-keys="rose"] {
   --accent: #a3375c;
@@ -138,7 +136,6 @@
   --key-pop: #c06a86;
   --key-case: #2b2327;
   --key-glow: #ff9dbb;
-  --card-bg: #35232b;
 }
 [data-keys="ocean"] {
   --accent: #1f6187;
@@ -157,7 +154,6 @@
   --key-pop: #2a5f80;
   --key-case: #18323f;
   --key-glow: #6cc4f5;
-  --card-bg: #173040;
 }
 [data-keys="plum"] {
   --accent: #6a42a8;
@@ -176,7 +172,6 @@
   --key-pop: #5b3f8c;
   --key-case: #2a2040;
   --key-glow: #b48cff;
-  --card-bg: #2b2042;
 }
 [data-keys="mono"] {
   --accent: #3f3f45;
@@ -195,7 +190,6 @@
   --key-pop: #333338;
   --key-case: #19191b;
   --key-glow: #a9a9b3;
-  --card-bg: #232326;
 }
 @media (prefers-color-scheme: dark) {
   [data-keys="ember"] {
