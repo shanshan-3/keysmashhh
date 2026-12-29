@@ -10,6 +10,18 @@
       "destination": "/index.html"
     },
     {
+      "source": "/daily",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/room",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/room/:code",
+      "destination": "/index.html"
+    },
+    {
       "source": "/profile",
       "destination": "/index.html"
     },

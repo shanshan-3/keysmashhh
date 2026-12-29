@@ -3,6 +3,8 @@ import { handleError, normalizeHandle } from "./profiles.js";
 
 export function pageForPath(path) {
   if (isRacePath(path)) return "race";
+  if (path === "/daily" || path === "/daily/") return "daily";
+  if (path === "/room" || path.startsWith("/room/")) return "room";
   if (path === "/profile") return "owner";
   if (path === "/stats") return "stats";
   if (path.startsWith("/u/")) return "profile";

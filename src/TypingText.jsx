@@ -38,7 +38,7 @@ const Word = memo(function Word({ text, typed, caretAt, ghostAt, last }) {
 
 // Three lines of text. The line being typed stays in the middle once the first
 // line is done, and the text slides up under it.
-function TypingText({ words, typed, ghostCursor, focused }) {
+function TypingText({ words, typed, ghostCursor, focused, unblurred = false }) {
   const viewRef = useRef(null);
   const railRef = useRef(null);
   const [caret, setCaret] = useState(null);
@@ -95,7 +95,7 @@ function TypingText({ words, typed, ghostCursor, focused }) {
       className="typing-text"
       ref={viewRef}
       aria-label="Text to type"
-      style={{ filter: focused ? undefined : "blur(4px)" }}
+      style={{ filter: focused || unblurred ? undefined : "blur(4px)" }}
     >
       <div
         className="typing-rail"

@@ -48,6 +48,18 @@ export default function Masthead({
         >
           Type
         </button>
+        <button
+          aria-current={page === "daily" ? "page" : undefined}
+          onClick={() => onNavigate("/daily")}
+        >
+          Daily
+        </button>
+        <button
+          aria-current={page === "room" ? "page" : undefined}
+          onClick={() => onNavigate("/room")}
+        >
+          Friends
+        </button>
         {user ? (
           <AccountMenu
             current={page === "owner"}

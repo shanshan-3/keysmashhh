@@ -19,9 +19,11 @@ The app includes:
 - Optional Google and email magic-link login, session restoration, and cloud saving for standard runs.
 - Publishable profiles with performance summaries, weekly improvement, and activity charts.
 - Ghost races against personal bests or published profile records.
+- A shared daily 50-word test each UTC day with a 7-day completion row and shareable result card.
+- Casual live friend races for up to 6 people over a shareable 6-character room code, with no account needed.
 - Chart.js charts and staggered fade-ins that respect reduced-motion preferences.
 
-Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom and weak-key practice results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account and cloud features require Supabase configuration.
+Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom, weak-key, missed-word, daily, and friend-race results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account, cloud, and friend-race features require Supabase configuration.
 
 Built with **React**, **JavaScript**, **Vite**, **Chart.js**, **Three.js**, **Tailwind CSS**, and **Supabase**.
 

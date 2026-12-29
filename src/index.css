@@ -256,7 +256,8 @@ nav button:hover {
   padding: 48px var(--gutter);
   min-height: calc(100dvh - var(--masthead-height, 73px));
 }
-.app-main:has(> .test-workspace) {
+.app-main:has(> .test-workspace),
+.app-main:has(> .room-race-shell) {
   padding: 0;
 }
 .app-footer {
@@ -398,7 +399,8 @@ legend {
 select,
 .auth-dialog input,
 .profile-actions input,
-.custom-editor textarea {
+.custom-editor textarea,
+.room-page input {
   min-height: 44px;
   max-width: 100%;
   padding: 10px 12px;
@@ -1556,6 +1558,313 @@ thead th {
   margin-top: 16px;
 }
 
+/* Daily test */
+.daily-panel {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.is-result .daily-panel {
+  margin-bottom: 0;
+}
+.daily-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.daily-heading-copy {
+  min-width: 0;
+}
+.daily-heading-copy h1 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+.daily-heading-copy p {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+}
+.daily-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.daily-week-caps {
+  flex-wrap: nowrap;
+  padding-inline: 3px;
+}
+.daily-week-summary {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.daily-status {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+/* Friend rooms */
+.room-page {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+.room-subtitle {
+  margin-top: 8px;
+  max-width: 60ch;
+}
+.room-card {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+  padding: var(--card);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.room-state-panel p {
+  margin: 0;
+}
+.room-state-panel {
+  display: grid;
+  gap: 12px;
+}
+.room-page input {
+  width: 100%;
+  min-width: 0;
+  background: var(--canvas);
+}
+.room-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.room-field label {
+  font-weight: 500;
+}
+.room-inline-name {
+  max-width: 320px;
+}
+.room-input-row,
+.room-join-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+}
+.room-input-row input,
+.room-join-form input {
+  flex: 1 1 180px;
+}
+.room-hint {
+  font-size: var(--text-sm);
+}
+.room-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+.room-name-saved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.room-landing-grid,
+.room-lobby-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.room-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.room-code-panel,
+.room-invite-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.room-code-block,
+.room-code-inline {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.room-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.room-copy-status {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.room-members {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--canvas);
+}
+.room-member.is-you {
+  background: var(--accent-tint);
+}
+.room-member.is-you .room-member-name {
+  font-weight: 600;
+}
+.room-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.room-member-badges {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.room-badge {
+  padding: 2px 9px;
+  border-radius: var(--radius-full);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+.is-you .room-badge {
+  background: var(--surface);
+}
+.room-controls-card fieldset,
+.room-host-row fieldset {
+  display: grid;
+  gap: 8px;
+}
+.room-controls-card .segmented button,
+.room-next-controls .segmented button {
+  white-space: nowrap;
+}
+.room-wait-note {
+  color: var(--muted);
+}
+.room-race-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  margin-bottom: 16px;
+}
+.room-race-bar .text-button {
+  padding-inline: 0;
+}
+.room-race-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+.room-countdown {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 500;
+}
+.room-countdown strong {
+  color: var(--accent);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1;
+}
+.room-race-label {
+  font-weight: 600;
+}
+.room-race-code {
+  font-size: var(--text-sm);
+}
+.room-standings {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room-standing {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--canvas);
+}
+.room-standing.is-you {
+  background: var(--accent-tint);
+}
+.room-place {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.room-standing-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.room-standing.is-you .room-standing-name > span:first-child {
+  font-weight: 600;
+}
+.room-standing-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.room-standing-score strong {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+.room-host-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+.room-guest-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
 /* Login */
 .auth-dialog {
   width: min(480px, calc(100vw - 32px));
@@ -1714,6 +2023,14 @@ thead th {
   .auth-dialog {
     padding: 20px;
   }
+  .room-landing-grid,
+  .room-lobby-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .daily-panel {
+    margin-bottom: 16px;
+  }
 }
 @media (max-width: 599px) {
   .activity-strikes {
@@ -1722,6 +2039,33 @@ thead th {
   }
   .record-sheet li {
     padding: 16px;
+  }
+  .room-standing {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px 12px;
+    padding: 12px 14px;
+  }
+  .room-standing-score {
+    grid-column: 2;
+    justify-content: flex-start;
+    gap: 4px 10px;
+  }
+}
+@media (max-width: 400px) {
+  .daily-week-caps {
+    gap: 4px;
+  }
+  .daily-week-caps .keycap {
+    min-width: 32px;
+    width: 32px;
+    height: 30px;
+    padding: 0;
+    font-size: 14px;
+  }
+  .room-controls-card .segmented button,
+  .room-next-controls .segmented button {
+    padding: 8px 8px;
+    font-size: 14px;
   }
 }
 
@@ -1743,6 +2087,8 @@ thead th {
     .page-heading,
     .test-heading,
     .test-settings,
+    .daily-panel,
+    .room-card,
     .profile-totals,
     .profile-records,
     .profile-improvement,

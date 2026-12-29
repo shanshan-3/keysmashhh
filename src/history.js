@@ -8,7 +8,9 @@ let sessionOnly = false;
 
 // Practice runs stay on this device and never count as bests.
 export const isPracticeMode = (mode) =>
-  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s)|missed-\d+w)$/.test(mode || "");
+  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s)|missed-\d+w|daily-\d+w|room-\d+w)$/.test(
+    mode || "",
+  );
 
 // Bests from different word lists are not comparable, so they are kept apart.
 // The first list keeps its original keys.
@@ -110,6 +112,9 @@ export function saveRun(run) {
 export function formatMode(mode) {
   if (mode?.startsWith("custom-"))
     return `Custom text, ${mode.slice(7, -1)} seconds`;
+  if (/^daily-\d+w$/.test(mode || "")) return "Daily test";
+  const room = mode?.match(/^room-(\d+)w$/);
+  if (room) return `Friend race, ${room[1]} words`;
   const missed = mode?.match(/^missed-(\d+)w$/);
   if (missed) return `Missed words, ${missed[1]} words`;
   const match = mode?.match(

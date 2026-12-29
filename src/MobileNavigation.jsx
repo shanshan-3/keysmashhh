@@ -112,6 +112,18 @@ export default function MobileNavigation({
           >
             Type
           </button>
+          <button
+            aria-current={page === "daily" ? "page" : undefined}
+            onClick={() => select(() => onNavigate("/daily"))}
+          >
+            Daily
+          </button>
+          <button
+            aria-current={page === "room" ? "page" : undefined}
+            onClick={() => select(() => onNavigate("/room"))}
+          >
+            Friends
+          </button>
           {user ? (
             <>
               {accountLinks(profile).map(({ label, path }) => (

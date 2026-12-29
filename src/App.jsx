@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   buildRunPayload,
   cloudRunPayload,
@@ -16,11 +24,24 @@ import { pageForPath, raceRequest } from "./raceRoutes.js";
 import {
   bestKey,
   formatMode,
+  isPracticeMode,
   loadHistory,
   loadPbs,
   oldBest,
   saveRun,
 } from "./history.js";
+import {
+  DAILY_MODE,
+  DAILY_STORAGE_KEY,
+  DAILY_WORD_COUNT,
+  DAILY_WORD_SET_VERSION,
+  dailySeed,
+  dailyTitle,
+  loadDailyScores,
+  msUntilNextDaily,
+  saveDailyScore,
+  utcDateKey,
+} from "./daily.js";
 import {
   missedPracticeWords,
   normalizeMissedWord,
@@ -33,6 +54,7 @@ import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
 import KeyboardMenu from "./KeyboardMenu.jsx";
+import DailyPanel from "./DailyPanel.jsx";
 import RaceTrack from "./RaceTrack.jsx";
 import { ghostRacers } from "./raceProgress.js";
 import TypingKeyboard from "./TypingKeyboard.jsx";
@@ -41,6 +63,8 @@ import useKeyboardView from "./useKeyboardView.js";
 import AuthDialog from "./AuthDialog.jsx";
 import RunResults from "./RunResults.jsx";
 import useAuth from "./useAuth.js";
+
+const RoomPage = lazy(() => import("./RoomPage.jsx"));
 import {
   loadOwnerGhost,
   loadOwnerProfile,
@@ -136,71 +160,147 @@ export default function App() {
     authLoading,
     authRestoring,
   } = auth;
+  const [dailyDate, setDailyDate] = useState(() => utcDateKey());
+  const [dailyNow, setDailyNow] = useState(() => Date.now());
+  const [dailyScores, setDailyScores] = useState(() => loadDailyScores());
+  const [dailyOutcome, setDailyOutcome] = useState(null);
+  const [roomTest, setRoomTest] = useState(null);
+  const prevFixedKeyRef = useRef(null);
   const request = raceRequest(path);
   const publicRace = page === "race" && !request.owner;
   const raceAccount = publicRace ? null : user?.id;
   const raceAuthPending = !publicRace && (authRestoring || authLoading);
-  const typingPage = page === "type" || page === "race";
-  const missed = Boolean(missedPractice?.length) && page !== "race" && !ghost;
-  const custom =
-    textSource === "custom" && page !== "race" && !ghost && !missed;
-  const weak = textSource === "weak" && page !== "race" && !ghost && !missed;
-  const standard = !custom && !weak && !missed && !ghost;
-  const practice = !ghost && (custom || weak || missed);
-  const activePunctuation = ghost
-    ? ghost.limits.punctuation
-    : standard && punctuation;
-  const activeNumbers = ghost ? ghost.limits.numbers : standard && numbers;
-  // A race keeps its own limits, so your settings are still there afterwards.
-  const limits = ghost
-    ? ghost.limits
-    : missed
-      ? {
-          seconds: null,
-          words: MISSED_WORD_COUNT,
-          punctuation: false,
-          numbers: false,
-        }
-      : custom
+  const handleRoomTestChange = useCallback((next) => {
+    setRoomTest(next);
+  }, []);
+  const handleDailyFinish = useCallback(
+    (entry) => {
+      const savedDaily = saveDailyScore(dailyDate, {
+        wpm: entry.wpm,
+        acc: entry.acc,
+      });
+      setDailyScores(savedDaily.scores);
+      setDailyOutcome(savedDaily);
+      setDailyNow(Date.now());
+    },
+    [dailyDate],
+  );
+  const dailyFixedTest = useMemo(
+    () =>
+      page === "daily"
         ? {
-            seconds: customDuration,
-            words: null,
+            key: `daily:${dailyDate}`,
+            mode: DAILY_MODE,
+            seed: dailySeed(dailyDate),
+            words: DAILY_WORD_COUNT,
+            wordSetVersion: DAILY_WORD_SET_VERSION,
+            practice: true,
+            locked: false,
+            startedAt: null,
+            allowRestart: true,
+            disableIdleStop: false,
+            onFinish: handleDailyFinish,
+          }
+        : null,
+    [page, dailyDate, handleDailyFinish],
+  );
+  const activeRoomTest = page === "room" ? roomTest : null;
+  const fixedTest = page === "daily" ? dailyFixedTest : activeRoomTest;
+  const fixedLocked = Boolean(fixedTest?.locked);
+  const allowRestart = fixedTest ? fixedTest.allowRestart !== false : true;
+  const typingPage =
+    page === "type" ||
+    page === "race" ||
+    page === "daily" ||
+    Boolean(activeRoomTest);
+  const missed =
+    !fixedTest && Boolean(missedPractice?.length) && page !== "race" && !ghost;
+  const custom =
+    !fixedTest &&
+    textSource === "custom" &&
+    page !== "race" &&
+    !ghost &&
+    !missed;
+  const weak =
+    !fixedTest && textSource === "weak" && page !== "race" && !ghost && !missed;
+  const standard = !fixedTest && !custom && !weak && !missed && !ghost;
+  const practice = fixedTest
+    ? fixedTest.practice !== false
+    : !ghost && (custom || weak || missed);
+  const activePunctuation = fixedTest
+    ? false
+    : ghost
+      ? ghost.limits.punctuation
+      : standard && punctuation;
+  const activeNumbers = fixedTest
+    ? false
+    : ghost
+      ? ghost.limits.numbers
+      : standard && numbers;
+  // A race or fixed session keeps its own limits, so your settings stay intact.
+  const limits = fixedTest
+    ? {
+        seconds: null,
+        words: fixedTest.words,
+        punctuation: false,
+        numbers: false,
+      }
+    : ghost
+      ? ghost.limits
+      : missed
+        ? {
+            seconds: null,
+            words: MISSED_WORD_COUNT,
             punctuation: false,
             numbers: false,
           }
-        : endsOn === "time"
+        : custom
           ? {
-              seconds: duration,
+              seconds: customDuration,
               words: null,
-              punctuation: activePunctuation,
-              numbers: activeNumbers,
+              punctuation: false,
+              numbers: false,
             }
-          : {
-              seconds: null,
-              words: wordCount,
-              punctuation: activePunctuation,
-              numbers: activeNumbers,
-            };
+          : endsOn === "time"
+            ? {
+                seconds: duration,
+                words: null,
+                punctuation: activePunctuation,
+                numbers: activeNumbers,
+              }
+            : {
+                seconds: null,
+                words: wordCount,
+                punctuation: activePunctuation,
+                numbers: activeNumbers,
+              };
   const barWords = !custom && endsOn === "words";
-  const wordSetVersion = ghost?.word_set_version ?? WORD_SET_VERSION;
+  const activeSeed = fixedTest ? fixedTest.seed : seed;
+  const wordSetVersion = fixedTest
+    ? fixedTest.wordSetVersion
+    : (ghost?.word_set_version ?? WORD_SET_VERSION);
   const textSteps = limits.words ? 0 : Math.floor(run.typed.length / TEXT_STEP);
   const words = useMemo(() => {
+    if (fixedTest) {
+      return streamWords(activeSeed, limits.words, wordSetVersion);
+    }
     if (custom) {
       const text = customTarget(customText, (textSteps + 4) * TEXT_STEP);
       return text ? text.split(" ") : [];
     }
     // The shortest word and its space take two characters.
     const count = limits.words ?? ((textSteps + 2) * TEXT_STEP) / 2;
-    if (missed) return missedPracticeWords(seed, count, missedPractice);
-    if (weak) return weakKeyWords(seed, count, focusKeys);
-    const base = streamWords(seed, count, wordSetVersion);
+    if (missed) return missedPracticeWords(activeSeed, count, missedPractice);
+    if (weak) return weakKeyWords(activeSeed, count, focusKeys);
+    const base = streamWords(activeSeed, count, wordSetVersion);
     return activePunctuation || activeNumbers
-      ? decorateWords(base, seed, {
+      ? decorateWords(base, activeSeed, {
           punctuation: activePunctuation,
           numbers: activeNumbers,
         })
       : base;
   }, [
+    fixedTest,
     custom,
     customText,
     textSteps,
@@ -208,7 +308,7 @@ export default function App() {
     missed,
     missedPractice,
     weak,
-    seed,
+    activeSeed,
     focusKeys,
     wordSetVersion,
     activePunctuation,
@@ -230,18 +330,20 @@ export default function App() {
     seconds: Math.max(elapsed, 0.5),
   });
   const active = run.startedAt !== null && !run.result;
-  const mode = ghost
-    ? ghost.mode
-    : missed
-      ? `missed-${MISSED_WORD_COUNT}w`
-      : custom
-        ? `custom-${limits.seconds}s`
-        : weak
-          ? testMode({
-              seconds: limits.seconds,
-              words: limits.words,
-            }).replace(/^[a-z]+/, "weak")
-          : testMode(limits);
+  const mode = fixedTest
+    ? fixedTest.mode
+    : ghost
+      ? ghost.mode
+      : missed
+        ? `missed-${MISSED_WORD_COUNT}w`
+        : custom
+          ? `custom-${limits.seconds}s`
+          : weak
+            ? testMode({
+                seconds: limits.seconds,
+                words: limits.words,
+              }).replace(/^[a-z]+/, "weak")
+            : testMode(limits);
   const pbs = practice ? {} : loadPbs();
   const pb = pbs[bestKey(mode, wordSetVersion)] || null;
   const oldPb = !practice && !ghost && !pb ? oldBest(pbs, limits) : null;
@@ -279,6 +381,23 @@ export default function App() {
     if (focus) requestAnimationFrame(() => inputRef.current?.focus());
   }
 
+  function restartTest() {
+    if (page === "daily") {
+      const now = Date.now();
+      const today = utcDateKey(now);
+      setDailyNow(now);
+      setDailyScores(loadDailyScores());
+      setDailyOutcome(null);
+      if (today !== dailyDate) {
+        setDailyDate(today);
+        return;
+      }
+      reset({ nextGhost: null, nextSeed: dailySeed(today) });
+      return;
+    }
+    reset();
+  }
+
   function finish(
     typed = runRef.current.typed,
     presses = runRef.current.presses,
@@ -314,7 +433,7 @@ export default function App() {
             duration: limits.seconds ?? Math.ceil(seconds),
             wordCount: limits.words ?? countWords(typed),
             missed: { ...missedRef.current },
-            seed,
+            seed: activeSeed,
             samples,
             elapsed: seconds,
             wordSetVersion,
@@ -327,20 +446,22 @@ export default function App() {
       consistency: consistencyFromSamples(samples.map((sample) => sample.net)),
     };
     const saved = saveRun(entry);
+    const fullResult = { ...entry, ...saved };
     updateRun({
       ...current,
       typed,
       presses,
       now: current.startedAt + seconds * 1000,
-      result: { ...entry, ...saved },
+      result: fullResult,
     });
+    fixedTest?.onFinish?.(fullResult);
     setFreshRun((n) => n + 1);
     setSaveStatus(
       saved.persisted
         ? ""
         : "Browser storage is unavailable. This run is kept for this session only.",
     );
-    if (!practice && supabase && user) {
+    if (!practice && !isPracticeMode(entry.mode) && supabase && user) {
       const localStatus = saved.persisted
         ? "Saved on this device."
         : "Kept for this session only.";
@@ -374,7 +495,11 @@ export default function App() {
     const timer = setInterval(() => {
       const current = runRef.current;
       const at = Date.now();
-      if (!limits.seconds && at - current.lastKeyAt >= IDLE_LIMIT_MS) {
+      if (
+        !limits.seconds &&
+        !fixedTest?.disableIdleStop &&
+        at - current.lastKeyAt >= IDLE_LIMIT_MS
+      ) {
         reset({ focus: false });
         setStoppedIdle(true);
         return;
@@ -408,16 +533,120 @@ export default function App() {
     mode,
     practice,
     custom,
-    seed,
+    activeSeed,
     wordSetVersion,
     target,
     user?.id,
     typingPage,
+    fixedTest,
+  ]);
+
+  // Keep run state synced with fixed-setting sessions (daily and friend rooms).
+  useEffect(() => {
+    const nextKey = fixedTest?.key ?? null;
+    if (prevFixedKeyRef.current !== nextKey) {
+      prevFixedKeyRef.current = nextKey;
+      const startedAt = fixedTest?.startedAt ?? null;
+      updateRun({
+        ...idleRun(),
+        startedAt,
+        lastKeyAt: startedAt,
+        now: startedAt ?? Date.now(),
+      });
+      samplesRef.current = [];
+      missedRef.current = {};
+      attemptsRef.current = {};
+      missedWordsRef.current = [];
+      lastPressedRef.current = null;
+      setStoppedIdle(false);
+      setSaveStatus("");
+      if (nextKey && !fixedTest?.locked) {
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+      return;
+    }
+    if (
+      fixedTest &&
+      fixedTest.startedAt !== null &&
+      runRef.current.startedAt === null &&
+      !runRef.current.result
+    ) {
+      const startedAt = fixedTest.startedAt;
+      updateRun({
+        ...runRef.current,
+        startedAt,
+        lastKeyAt: startedAt,
+        now: Math.max(Date.now(), startedAt),
+      });
+      inputRef.current?.focus();
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  }, [fixedTest?.key, fixedTest?.startedAt, fixedTest?.locked]);
+
+  useEffect(() => {
+    if (page !== "room" && roomTest) setRoomTest(null);
+  }, [page, roomTest]);
+
+  useEffect(() => {
+    if (page !== "daily") return;
+    const now = Date.now();
+    setDailyDate(utcDateKey(now));
+    setDailyNow(now);
+    setDailyScores(loadDailyScores());
+    setDailyOutcome(null);
+  }, [page]);
+
+  useEffect(() => {
+    if (page !== "daily") return;
+    let timer = null;
+    const schedule = () => {
+      const now = Date.now();
+      setDailyNow(now);
+      const wait = Math.min(30000, msUntilNextDaily(now) + 50);
+      timer = setTimeout(schedule, Math.max(250, wait));
+    };
+    const initialWait = Math.min(30000, msUntilNextDaily(Date.now()) + 50);
+    timer = setTimeout(schedule, Math.max(250, initialWait));
+    const onStorage = (event) => {
+      if (event.key === DAILY_STORAGE_KEY || event.key === null) {
+        setDailyScores(loadDailyScores());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [page]);
+
+  const onFixedProgress = fixedTest?.onProgress;
+  const liveCorrectChars = useMemo(
+    () => (onFixedProgress ? correctCount(target, run.typed) : 0),
+    [onFixedProgress, target, run.typed],
+  );
+  useEffect(() => {
+    if (
+      !onFixedProgress ||
+      fixedLocked ||
+      run.startedAt === null ||
+      run.result
+    ) {
+      return;
+    }
+    onFixedProgress({ position: liveCorrectChars, wpm: live.wpm });
+  }, [
+    onFixedProgress,
+    fixedLocked,
+    run.startedAt,
+    run.result,
+    liveCorrectChars,
+    live.wpm,
   ]);
 
   useEffect(() => {
-    if (run.result && typingPage) resultRef.current?.focus();
-  }, [run.result, page]);
+    if (run.result && typingPage && !fixedTest?.hideResults)
+      resultRef.current?.focus();
+  }, [run.result, page, typingPage, fixedTest?.hideResults]);
 
   useEffect(() => {
     const onPop = () => {
@@ -482,9 +711,11 @@ export default function App() {
     }
     const frame = requestAnimationFrame(() => {
       const heading =
-        page === "owner" && window.location.hash === "#history"
-          ? document.getElementById("history")
-          : document.querySelector("main h1");
+        page === "daily"
+          ? null
+          : page === "owner" && window.location.hash === "#history"
+            ? document.getElementById("history")
+            : document.querySelector("main h1");
       const focusTarget = heading ?? inputRef.current;
       focusTarget?.focus({ preventScroll: true });
       if (heading) heading.scrollIntoView({ block: "start" });
@@ -548,6 +779,7 @@ export default function App() {
     function onKey(e) {
       if (
         !typingPage ||
+        fixedLocked ||
         (page === "race" &&
           (!raceState.ready ||
             raceState.route !== route ||
@@ -569,6 +801,8 @@ export default function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [
+    typingPage,
+    fixedLocked,
     page,
     route,
     raceAccount,
@@ -580,9 +814,10 @@ export default function App() {
     customText,
     mode,
     practice,
-    seed,
+    activeSeed,
     wordSetVersion,
     target,
+    fixedTest,
   ]);
 
   function navigate(next) {
@@ -601,17 +836,22 @@ export default function App() {
     setRoute(path);
     setAuthOpen(false);
     requestAnimationFrame(() => {
-      const heading = path.endsWith("#history")
-        ? document.getElementById("history")
-        : (document.querySelector("main h1") ?? inputRef.current);
-      heading?.focus();
+      const heading =
+        path === "/daily"
+          ? null
+          : path.endsWith("#history")
+            ? document.getElementById("history")
+            : (document.querySelector("main h1") ?? inputRef.current);
+      const focusTarget = heading ?? inputRef.current;
+      focusTarget?.focus();
       if (!path.endsWith("#history")) window.scrollTo(0, 0);
     });
   }
 
   function acceptText(next) {
     const current = runRef.current;
-    if (current.result || authOpen || (custom && !customText)) return;
+    if (fixedLocked || current.result || authOpen || (custom && !customText))
+      return;
     const at = Date.now();
     if (
       current.startedAt !== null &&
@@ -798,7 +1038,236 @@ export default function App() {
   const keyboardMounted =
     typingPage && raceReady && !result && keyboardView.shown;
   const nextHintChar =
-    keyboardMounted && keyboardView.hint ? target[run.typed.length] || "" : "";
+    keyboardMounted && !fixedLocked && keyboardView.hint
+      ? target[run.typed.length] || ""
+      : "";
+
+  const liveStrip = (
+    <div className="live-strip">
+      <div className="clock">
+        <strong>
+          {limits.seconds
+            ? Math.max(0, Math.ceil(limits.seconds - elapsed))
+            : completedWords}
+        </strong>
+        <span>
+          {limits.seconds ? "seconds left" : `of ${limits.words} words`}
+        </span>
+      </div>
+      <dl className="live-metrics">
+        <div>
+          <dt>WPM</dt>
+          <dd>{live.wpm}</dd>
+        </div>
+        <div>
+          <dt>Accuracy</dt>
+          <dd>
+            {live.acc}
+            <small>%</small>
+          </dd>
+        </div>
+      </dl>
+      <p className="words-done">
+        {limits.seconds
+          ? `${completedWords}${limits.words ? ` of ${limits.words}` : ""} words`
+          : `${Math.floor(elapsed)} seconds`}
+      </p>
+    </div>
+  );
+
+  function renderTypingStage({ raceTrack = null, showGhostRow = false } = {}) {
+    return (
+      <div className={`test-stage${keyboardView.shown ? " has-keyboard" : ""}`}>
+        {raceTrack}
+        <div
+          className={`typing-card ${focused || fixedLocked ? "is-focused" : ""}`}
+        >
+          <TypingText
+            words={words}
+            typed={run.typed}
+            ghostCursor={ghostCursor}
+            focused={focused}
+            unblurred={fixedLocked}
+          />
+          <textarea
+            ref={inputRef}
+            disabled={custom && !customText}
+            readOnly={fixedLocked}
+            aria-disabled={fixedLocked || undefined}
+            value={run.typed}
+            onChange={(e) => {
+              if (fixedLocked) return;
+              acceptText(e.target.value);
+              e.target.setSelectionRange(
+                e.target.value.length,
+                e.target.value.length,
+              );
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Tab" && !e.shiftKey) {
+                e.preventDefault();
+                if (allowRestart) restartTest();
+              }
+              if (e.key === "Escape") {
+                e.preventDefault();
+                inputRef.current.blur();
+                document
+                  .querySelector(
+                    window.matchMedia("(max-width: 767px)").matches
+                      ? ".mobile-menu-toggle"
+                      : ".desktop-navigation button",
+                  )
+                  ?.focus();
+              }
+              if (fixedLocked && e.key !== "Escape") {
+                if (e.key.length === 1 || e.key === "Backspace")
+                  e.preventDefault();
+                return;
+              }
+              if (
+                [
+                  "ArrowLeft",
+                  "ArrowRight",
+                  "ArrowUp",
+                  "ArrowDown",
+                  "Home",
+                  "End",
+                ].includes(e.key)
+              )
+                e.preventDefault();
+              if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey)
+                lastPressedRef.current = { code: e.code, key: e.key };
+            }}
+            onPaste={(e) => e.preventDefault()}
+            onDrop={(e) => e.preventDefault()}
+            onFocus={(e) => {
+              setFocused(true);
+              e.target.setSelectionRange(run.typed.length, run.typed.length);
+            }}
+            onBlur={() => setFocused(false)}
+            onSelect={(e) => {
+              if (e.target.selectionStart !== e.target.value.length)
+                e.target.setSelectionRange(
+                  e.target.value.length,
+                  e.target.value.length,
+                );
+            }}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            aria-label="Typing input"
+            aria-describedby="typing-help"
+            className="typing-input"
+          />
+          {!focused && !fixedLocked && (
+            <div className="focus-cover" aria-hidden="true">
+              <span>
+                {custom && !customText
+                  ? "Apply your text to begin"
+                  : "Click here or press a key to type"}
+              </span>
+            </div>
+          )}
+          <div
+            className="test-progress"
+            role="progressbar"
+            aria-valuenow={Math.round(progress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Typing progress"
+          >
+            <div style={{ transform: `scaleX(${progress / 100})` }} />
+          </div>
+        </div>
+        {keyboardView.shown && (
+          <TypingKeyboard ref={keyboardRef} active={active} />
+        )}
+        <div className="test-bottom">
+          <p id="typing-help">
+            {allowRestart && <span className="sr-only">Tab restarts.</span>}
+            <kbd>Esc</kbd> leave test
+          </p>
+          {allowRestart && (
+            <button className="button" onClick={() => restartTest()}>
+              Restart <kbd>Tab</kbd>
+            </button>
+          )}
+        </div>
+        {showGhostRow && (
+          <>
+            <div className="ghost-row">
+              {page === "daily" ? (
+                !dailyScores[dailyDate] && (
+                  <p className="muted">
+                    Your first finished run counts as today&apos;s score.
+                  </p>
+                )
+              ) : practice ? (
+                <p className="muted">
+                  Practice runs stay on this device and do not count as bests.
+                </p>
+              ) : ghost ? (
+                <>
+                  <p>
+                    Target: <strong>{ghost.wpm} WPM</strong>.{" "}
+                    <strong>
+                      {Math.abs(characterDelta)} characters{" "}
+                      {characterDelta >= 0 ? "ahead" : "behind"}
+                    </strong>
+                    . {ghost.trace.length === 0 && " Average-pace replay."}
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => navigate("type")}
+                  >
+                    Leave race
+                  </button>
+                </>
+              ) : pb ? (
+                <>
+                  <p>
+                    Your best: <strong>{pb.wpm} WPM</strong>
+                  </p>
+                  <button className="text-button" onClick={() => rematch()}>
+                    Race it
+                  </button>
+                </>
+              ) : oldPb ? (
+                <>
+                  <p className="muted">
+                    Your best before tests changed:{" "}
+                    <strong>{oldPb.wpm} WPM</strong> ({formatMode(oldPb.mode)})
+                  </p>
+                  <button
+                    className="text-button"
+                    onClick={() => rematch(oldPb)}
+                  >
+                    Race it
+                  </button>
+                </>
+              ) : (
+                <p className="muted">
+                  Finish a run to set a best you can race.
+                </p>
+              )}
+            </div>
+            {stoppedIdle && (
+              <p role="status">
+                The test stopped after a minute without typing. Nothing was
+                saved.
+              </p>
+            )}
+            {localGhostUnavailable && (
+              <p role="status">
+                Ghost unavailable. This record cannot be raced.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
 
   useEffect(() => {
     keyboardRef.current?.setHint(
@@ -865,6 +1334,23 @@ export default function App() {
             onMissedWords={practiceMissedWords}
             freshRun={freshRun}
           />
+        ) : page === "room" ? (
+          <Suspense
+            fallback={
+              <p className="state-panel" role="status">
+                Loading friend race...
+              </p>
+            }
+          >
+            <RoomPage
+              path={path}
+              keyboardView={keyboardView}
+              onNavigate={navigate}
+              onFixedTestChange={handleRoomTestChange}
+              fixedTestKey={roomTest?.key ?? null}
+              typingStage={{ liveStrip, renderStage: renderTypingStage }}
+            />
+          </Suspense>
         ) : page === "profile" ? (
           <PublicProfile
             key={publicHandle}
@@ -934,187 +1420,179 @@ export default function App() {
                 )}
                 <div className="settings-fold">
                   <div className="settings-fold-inner">
-                    <div className="test-settings">
-                      {ghost ? (
-                        <p className="race-limits">{formatMode(ghost.mode)}</p>
-                      ) : (
-                        <>
-                          <fieldset>
-                            <legend className="sr-only">Text</legend>
-                            <div className="segmented">
-                              {[
-                                ["words", "Standard"],
-                                ["weak", "Weak keys"],
-                                ["custom", "Custom"],
-                              ].map(([source, name]) => (
-                                <button
-                                  key={source}
-                                  aria-pressed={
-                                    !missed && textSource === source
-                                  }
-                                  onClick={() => chooseSource(source)}
-                                >
-                                  {name}
-                                </button>
-                              ))}
-                            </div>
-                          </fieldset>
-                          {!custom && (
-                            <fieldset>
-                              <legend className="sr-only">Test ends on</legend>
-                              <div className="segmented">
-                                {[
-                                  ["time", "Time"],
-                                  ["words", "Words"],
-                                ].map(([value, name]) => (
-                                  <button
-                                    key={value}
-                                    aria-pressed={!missed && endsOn === value}
-                                    onClick={() => chooseEndsOn(value)}
-                                  >
-                                    {name}
-                                  </button>
-                                ))}
-                              </div>
-                            </fieldset>
-                          )}
-                          <fieldset>
-                            <legend className="sr-only">
-                              {barWords ? "Word count" : "Time limit"}
-                            </legend>
-                            <div className="segmented">
-                              {(barWords ? WORD_COUNTS : DURATIONS).map(
-                                (amount) => (
-                                  <button
-                                    key={amount}
-                                    aria-pressed={
-                                      !missed &&
-                                      amount ===
-                                        (barWords
-                                          ? wordCount
-                                          : custom
-                                            ? customDuration
-                                            : duration)
-                                    }
-                                    onClick={() => chooseLimit(amount)}
-                                  >
-                                    {amount}
-                                    {!barWords && <span>s</span>}
-                                  </button>
-                                ),
-                              )}
-                            </div>
-                          </fieldset>
-                          {(standard || missed) && (
-                            <fieldset>
-                              <legend className="sr-only">Text options</legend>
-                              <div className="segmented segmented-multi">
-                                <button
-                                  aria-pressed={!missed && punctuation}
-                                  onClick={() =>
-                                    toggleTextOption("punctuation")
-                                  }
-                                >
-                                  Punctuation
-                                </button>
-                                <button
-                                  aria-pressed={!missed && numbers}
-                                  onClick={() => toggleTextOption("numbers")}
-                                >
-                                  Numbers
-                                </button>
-                              </div>
-                            </fieldset>
-                          )}
-                        </>
-                      )}
-                      <KeyboardMenu
-                        view={keyboardView}
+                    {page === "daily" ? (
+                      <DailyPanel
+                        dateKey={dailyDate}
+                        scores={dailyScores}
+                        now={dailyNow}
+                        result={result}
+                        outcome={dailyOutcome}
+                        keyboardView={keyboardView}
                         running={active}
-                        onDone={() => inputRef.current?.focus()}
+                        onKeyboardDone={() => inputRef.current?.focus()}
                       />
-                    </div>
-                    {(custom || ghost || weak || missed) && (
-                      <p className="settings-note">
-                        {custom
-                          ? "Repeats until the timer ends."
-                          : ghost
-                            ? "Race text and settings are locked."
-                            : missed
-                              ? `Practicing ${missedPractice.length} ${missedPractice.length === 1 ? "word" : "words"} you missed.`
-                              : focusKeys.length
-                                ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
-                                : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
-                      </p>
-                    )}
-                    {custom && (
-                      <div className="custom-editor">
-                        <label htmlFor="custom-text">Your practice text</label>
-                        <textarea
-                          id="custom-text"
-                          value={customDraft}
-                          onChange={(e) => setCustomDraft(e.target.value)}
-                          aria-describedby="custom-text-count"
-                          aria-invalid={!!customError}
-                        />
-                        <p id="custom-text-count">
-                          {customDraft.length.toLocaleString()} of{" "}
-                          {CUSTOM_TEXT_LIMIT.toLocaleString()} characters
-                        </p>
-                        {customError && <p role="alert">{customError}</p>}
-                        <p role="status" aria-live="polite">
-                          {customSetupStatus}
-                        </p>
-                        <button
-                          className="button primary"
-                          onClick={applyCustomText}
-                        >
-                          Use this text
-                        </button>
-                      </div>
+                    ) : (
+                      <>
+                        <div className="test-settings">
+                          {ghost ? (
+                            <p className="race-limits">
+                              {formatMode(ghost.mode)}
+                            </p>
+                          ) : (
+                            <>
+                              <fieldset>
+                                <legend className="sr-only">Text</legend>
+                                <div className="segmented">
+                                  {[
+                                    ["words", "Standard"],
+                                    ["weak", "Weak keys"],
+                                    ["custom", "Custom"],
+                                  ].map(([source, name]) => (
+                                    <button
+                                      key={source}
+                                      aria-pressed={
+                                        !missed && textSource === source
+                                      }
+                                      onClick={() => chooseSource(source)}
+                                    >
+                                      {name}
+                                    </button>
+                                  ))}
+                                </div>
+                              </fieldset>
+                              {!custom && (
+                                <fieldset>
+                                  <legend className="sr-only">
+                                    Test ends on
+                                  </legend>
+                                  <div className="segmented">
+                                    {[
+                                      ["time", "Time"],
+                                      ["words", "Words"],
+                                    ].map(([value, name]) => (
+                                      <button
+                                        key={value}
+                                        aria-pressed={
+                                          !missed && endsOn === value
+                                        }
+                                        onClick={() => chooseEndsOn(value)}
+                                      >
+                                        {name}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </fieldset>
+                              )}
+                              <fieldset>
+                                <legend className="sr-only">
+                                  {barWords ? "Word count" : "Time limit"}
+                                </legend>
+                                <div className="segmented">
+                                  {(barWords ? WORD_COUNTS : DURATIONS).map(
+                                    (amount) => (
+                                      <button
+                                        key={amount}
+                                        aria-pressed={
+                                          !missed &&
+                                          amount ===
+                                            (barWords
+                                              ? wordCount
+                                              : custom
+                                                ? customDuration
+                                                : duration)
+                                        }
+                                        onClick={() => chooseLimit(amount)}
+                                      >
+                                        {amount}
+                                        {!barWords && <span>s</span>}
+                                      </button>
+                                    ),
+                                  )}
+                                </div>
+                              </fieldset>
+                              {(standard || missed) && (
+                                <fieldset>
+                                  <legend className="sr-only">
+                                    Text options
+                                  </legend>
+                                  <div className="segmented segmented-multi">
+                                    <button
+                                      aria-pressed={!missed && punctuation}
+                                      onClick={() =>
+                                        toggleTextOption("punctuation")
+                                      }
+                                    >
+                                      Punctuation
+                                    </button>
+                                    <button
+                                      aria-pressed={!missed && numbers}
+                                      onClick={() =>
+                                        toggleTextOption("numbers")
+                                      }
+                                    >
+                                      Numbers
+                                    </button>
+                                  </div>
+                                </fieldset>
+                              )}
+                            </>
+                          )}
+                          <KeyboardMenu
+                            view={keyboardView}
+                            running={active}
+                            onDone={() => inputRef.current?.focus()}
+                          />
+                        </div>
+                        {(custom || ghost || weak || missed) && (
+                          <p className="settings-note">
+                            {custom
+                              ? "Repeats until the timer ends."
+                              : ghost
+                                ? "Race text and settings are locked."
+                                : missed
+                                  ? `Practicing ${missedPractice.length} ${missedPractice.length === 1 ? "word" : "words"} you missed.`
+                                  : focusKeys.length
+                                    ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
+                                    : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
+                          </p>
+                        )}
+                        {custom && (
+                          <div className="custom-editor">
+                            <label htmlFor="custom-text">
+                              Your practice text
+                            </label>
+                            <textarea
+                              id="custom-text"
+                              value={customDraft}
+                              onChange={(e) => setCustomDraft(e.target.value)}
+                              aria-describedby="custom-text-count"
+                              aria-invalid={!!customError}
+                            />
+                            <p id="custom-text-count">
+                              {customDraft.length.toLocaleString()} of{" "}
+                              {CUSTOM_TEXT_LIMIT.toLocaleString()} characters
+                            </p>
+                            {customError && <p role="alert">{customError}</p>}
+                            <p role="status" aria-live="polite">
+                              {customSetupStatus}
+                            </p>
+                            <button
+                              className="button primary"
+                              onClick={applyCustomText}
+                            >
+                              Use this text
+                            </button>
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
-                {!result && (
-                  <div className="live-strip">
-                    <div className="clock">
-                      <strong>
-                        {limits.seconds
-                          ? Math.max(0, Math.ceil(limits.seconds - elapsed))
-                          : completedWords}
-                      </strong>
-                      <span>
-                        {limits.seconds
-                          ? "seconds left"
-                          : `of ${limits.words} words`}
-                      </span>
-                    </div>
-                    <dl className="live-metrics">
-                      <div>
-                        <dt>WPM</dt>
-                        <dd>{live.wpm}</dd>
-                      </div>
-                      <div>
-                        <dt>Accuracy</dt>
-                        <dd>
-                          {live.acc}
-                          <small>%</small>
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="words-done">
-                      {limits.seconds
-                        ? `${completedWords}${limits.words ? ` of ${limits.words}` : ""} words`
-                        : `${Math.floor(elapsed)} seconds`}
-                    </p>
-                  </div>
-                )}
+                {!result && liveStrip}
               </div>
               {!result ? (
-                <div
-                  className={`test-stage${keyboardView.shown ? " has-keyboard" : ""}`}
-                >
-                  {ghost && (
+                renderTypingStage({
+                  raceTrack: ghost ? (
                     <RaceTrack
                       racers={ghostRacers({
                         ghost,
@@ -1125,197 +1603,25 @@ export default function App() {
                         handle: challengedHandle,
                       })}
                     />
-                  )}
-                  <div className={`typing-card ${focused ? "is-focused" : ""}`}>
-                    <TypingText
-                      words={words}
-                      typed={run.typed}
-                      ghostCursor={ghostCursor}
-                      focused={focused}
-                    />
-                    <textarea
-                      ref={inputRef}
-                      disabled={custom && !customText}
-                      value={run.typed}
-                      onChange={(e) => {
-                        acceptText(e.target.value);
-                        e.target.setSelectionRange(
-                          e.target.value.length,
-                          e.target.value.length,
-                        );
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === "Tab" && !e.shiftKey) {
-                          e.preventDefault();
-                          reset();
-                        }
-                        if (e.key === "Escape") {
-                          e.preventDefault();
-                          inputRef.current.blur();
-                          document
-                            .querySelector(
-                              window.matchMedia("(max-width: 767px)").matches
-                                ? ".mobile-menu-toggle"
-                                : ".desktop-navigation button",
-                            )
-                            ?.focus();
-                        }
-                        if (
-                          [
-                            "ArrowLeft",
-                            "ArrowRight",
-                            "ArrowUp",
-                            "ArrowDown",
-                            "Home",
-                            "End",
-                          ].includes(e.key)
-                        )
-                          e.preventDefault();
-                        if (
-                          e.key.length === 1 &&
-                          !e.ctrlKey &&
-                          !e.metaKey &&
-                          !e.altKey
-                        )
-                          lastPressedRef.current = { code: e.code, key: e.key };
-                      }}
-                      onPaste={(e) => e.preventDefault()}
-                      onDrop={(e) => e.preventDefault()}
-                      onFocus={(e) => {
-                        setFocused(true);
-                        e.target.setSelectionRange(
-                          run.typed.length,
-                          run.typed.length,
-                        );
-                      }}
-                      onBlur={() => setFocused(false)}
-                      onSelect={(e) => {
-                        if (e.target.selectionStart !== e.target.value.length)
-                          e.target.setSelectionRange(
-                            e.target.value.length,
-                            e.target.value.length,
-                          );
-                      }}
-                      autoCapitalize="off"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      aria-label="Typing input"
-                      aria-describedby="typing-help"
-                      className="typing-input"
-                    />
-                    {!focused && (
-                      <div className="focus-cover" aria-hidden="true">
-                        <span>
-                          {custom && !customText
-                            ? "Apply your text to begin"
-                            : "Click here or press a key to type"}
-                        </span>
-                      </div>
-                    )}
-                    <div
-                      className="test-progress"
-                      role="progressbar"
-                      aria-valuenow={Math.round(progress)}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label="Typing progress"
-                    >
-                      <div style={{ transform: `scaleX(${progress / 100})` }} />
-                    </div>
-                  </div>
-                  {keyboardView.shown && (
-                    <TypingKeyboard ref={keyboardRef} active={active} />
-                  )}
-                  <div className="test-bottom">
-                    <p id="typing-help">
-                      <span className="sr-only">Tab restarts.</span>
-                      <kbd>Esc</kbd> leave test
-                    </p>
-                    <button className="button" onClick={() => reset()}>
-                      Restart <kbd>Tab</kbd>
-                    </button>
-                  </div>
-                  <div className="ghost-row">
-                    {practice ? (
-                      <p className="muted">
-                        Practice runs stay on this device and do not count as
-                        bests.
-                      </p>
-                    ) : ghost ? (
-                      <>
-                        <p>
-                          Target: <strong>{ghost.wpm} WPM</strong>.{" "}
-                          <strong>
-                            {Math.abs(characterDelta)} characters{" "}
-                            {characterDelta >= 0 ? "ahead" : "behind"}
-                          </strong>
-                          .{" "}
-                          {ghost.trace.length === 0 && " Average-pace replay."}
-                        </p>
-                        <button
-                          className="text-button"
-                          onClick={() => navigate("type")}
-                        >
-                          Leave race
-                        </button>
-                      </>
-                    ) : pb ? (
-                      <>
-                        <p>
-                          Your best: <strong>{pb.wpm} WPM</strong>
-                        </p>
-                        <button
-                          className="text-button"
-                          onClick={() => rematch()}
-                        >
-                          Race it
-                        </button>
-                      </>
-                    ) : oldPb ? (
-                      <>
-                        <p className="muted">
-                          Your best before tests changed:{" "}
-                          <strong>{oldPb.wpm} WPM</strong> (
-                          {formatMode(oldPb.mode)})
-                        </p>
-                        <button
-                          className="text-button"
-                          onClick={() => rematch(oldPb)}
-                        >
-                          Race it
-                        </button>
-                      </>
-                    ) : (
-                      <p className="muted">
-                        Finish a run to set a best you can race.
-                      </p>
-                    )}
-                  </div>
-                  {stoppedIdle && (
-                    <p role="status">
-                      The test stopped after a minute without typing. Nothing
-                      was saved.
-                    </p>
-                  )}
-                  {localGhostUnavailable && (
-                    <p role="status">
-                      Ghost unavailable. This record cannot be raced.
-                    </p>
-                  )}
-                </div>
+                  ) : null,
+                  showGhostRow: true,
+                })
               ) : (
                 <RunResults
                   ref={resultRef}
                   result={result}
                   ghost={ghost}
                   challengedHandle={challengedHandle}
-
                   pb={pb}
                   saveStatus={saveStatus}
-                  onRestart={() => reset()}
+                  shareTitle={
+                    page === "daily" ? dailyTitle(dailyDate) : undefined
+                  }
+                  onRestart={restartTest}
                   onRematch={() => rematch()}
-                  onWeakKeys={() => chooseSource("weak")}
+                  onWeakKeys={() =>
+                    page === "daily" ? practiceWeakKeys() : chooseSource("weak")
+                  }
                   onMissedWords={practiceMissedWords}
                   onBack={() => navigate("type")}
                 />
