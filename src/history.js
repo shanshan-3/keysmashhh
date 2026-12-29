@@ -142,7 +142,7 @@ export function formatMode(mode) {
     .join(", ");
   if (!label) return mode;
   if (match[1] === "weak") return `Weak keys, ${label}`;
-  return match[1] === "pairs" ? `Slow pairs, ${label}` : label;
+  return match[1] === "pairs" ? `Slow letters, ${label}` : label;
 }
 
 export const fmtDate = (iso) =>

@@ -34,7 +34,7 @@ export function formatPhoneSettingsSummary({
   if (weak) {
     return `${limit}, Weak keys`;
   }
-  if (pairs) return `${limit}, Slow pairs`;
+  if (pairs) return `${limit}, Slow letters`;
   const parts = [limit, "Standard"];
   if (punctuation) parts.push("punctuation");
   if (numbers) parts.push("numbers");
@@ -138,7 +138,7 @@ export default function TestSettings({
           <div className="segmented">
             {[
               ["weak", "Weak keys"],
-              ["pairs", "Slow pairs"],
+              ["pairs", "Slow letters"],
             ].map(([source, name]) => (
               <button
                 key={source}

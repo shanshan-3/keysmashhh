@@ -9,7 +9,7 @@ The app includes:
 - Three lines of text that slide up as you type.
 - A 924-word list that covers every letter, with bests kept separate from the original list.
 - Weak-key practice that builds text from the letters missed most often in recent runs, and missed-word practice that drills words you mistyped on this device.
-- Slow-pair practice that times each pair of letters, such as "th" or "io", and builds text from the ones that hold you back.
+- Slow-letter practice that times every two letters in a row, such as "th" or "io", and builds text from the ones that hold you back.
 - Quotes in three lengths from public domain books, with the source shown.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.
 - Optional mechanical keyboard sounds with 22 switches and a volume control, for physical keyboards. See [sound credits](public/sound-credits.txt).
@@ -27,7 +27,7 @@ The app includes:
 - Casual live friend races for up to 6 people over a shareable 6-character room code, with no account needed.
 - Chart.js charts and staggered fade-ins that respect reduced-motion preferences.
 
-Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom, quote, weak-key, slow-pair, missed-word, daily, and friend-race results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account, cloud, and friend-race features require Supabase configuration.
+Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom, quote, weak-key, slow-letter, missed-word, daily, and friend-race results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account, cloud, and friend-race features require Supabase configuration.
 
 Built with **React**, **JavaScript**, **Vite**, **Chart.js**, **Three.js**, **Tailwind CSS**, and **Supabase**.
 

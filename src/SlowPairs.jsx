@@ -8,13 +8,13 @@ export default function SlowPairs({ pairs, onPractice }) {
     <section className="missed-words" aria-labelledby={headingId}>
       <div className="missed-words-head">
         <div>
-          <h3 id={headingId}>Letter pairs that slow you down</h3>
+          <h3 id={headingId}>Letters you type slowly</h3>
           <p className="muted">
-            How much longer each pair takes than your other pairs.
+            Two letters in a row that take you longer than usual.
           </p>
         </div>
         <button type="button" className="button" onClick={onPractice}>
-          Practice slow pairs
+          Practice slow letters
         </button>
       </div>
       <ul className="missed-word-list">

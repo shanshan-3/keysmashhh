@@ -1534,8 +1534,8 @@ export default function App() {
           ? `From ${quote.source} by ${quote.author}.`
           : pairs
             ? focusPairs.length
-              ? `Focusing on ${focusPairs.map(({ pair }) => pair.toUpperCase()).join(", ")}. You type this slower than other letter pairs.`
-              : "No slow pairs yet. Finish a few runs so the app can time your letter pairs."
+              ? `Practicing letters you type slowly together: ${focusPairs.map(({ pair }) => pair.toUpperCase()).join(", ")}.`
+              : "No slow letters yet. Finish a few tests so the app can find them."
             : focusKeys.length
               ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
               : "No missed keys yet. Finish a run with a few mistakes to get your focus keys.";
