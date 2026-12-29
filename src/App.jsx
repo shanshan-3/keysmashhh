@@ -727,13 +727,10 @@ export default function App() {
 
   useEffect(() => {
     if (run.result && typingPage && !fixedTest?.hideResults) {
-      if (isPhone) {
-        inputRef.current?.blur();
-        resultRef.current?.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
-      } else {
-        resultRef.current?.focus();
-      }
+      if (isPhone) inputRef.current?.blur();
+      resultRef.current?.focus({ preventScroll: true });
+      // Tall results would otherwise slide the heading under the menu.
+      window.scrollTo(0, 0);
     }
   }, [run.result, page, typingPage, fixedTest?.hideResults, isPhone]);
 
