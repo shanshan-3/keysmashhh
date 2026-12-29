@@ -24,7 +24,9 @@ export default function OwnerProfile({
   freshRun,
 }) {
   const { state, retry } = useProfileDashboard(null, user.id, freshRun);
-  const profile = state.profile ?? emptyProfile;
+  // Zeros would look like lost tests while the real numbers load.
+  const profile =
+    state.profile ?? (state.loading || state.error ? null : emptyProfile);
 
   const controls = (
     <PublicProfileControls user={user} onProfileChange={onProfileChange} />
@@ -61,7 +63,9 @@ export default function OwnerProfile({
         onMissedWords={onMissedWords}
         onSlowPairs={onSlowPairs}
         freshRun={freshRun}
-        cloudModes={(profile.personal_bests || []).map((record) => record.mode)}
+        cloudModes={(profile?.personal_bests || []).map(
+          (record) => record.mode,
+        )}
         embedded
       />
     </div>
