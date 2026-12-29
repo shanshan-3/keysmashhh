@@ -13,6 +13,9 @@ function formatTypingTime(seconds) {
   return `${total}s`;
 }
 
+const extrasRank = (mode) =>
+  (mode.punctuation ? 1 : 0) + (mode.numbers ? 2 : 0);
+
 // Timed tests, then word tests, then old tests that had both limits.
 function compareModes(a, b) {
   const first = parseMode(a.mode);
@@ -21,7 +24,8 @@ function compareModes(a, b) {
     return (
       !!(first.words && first.seconds) - !!(second.words && second.seconds) ||
       (first.words || 0) - (second.words || 0) ||
-      (first.seconds || 0) - (second.seconds || 0)
+      (first.seconds || 0) - (second.seconds || 0) ||
+      extrasRank(first) - extrasRank(second)
     );
   if (first || second) return first ? -1 : 1;
   return a.mode.localeCompare(b.mode, "en");

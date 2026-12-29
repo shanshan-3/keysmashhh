@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildRunPayload,
+  cloudRunPayload,
   consistencyFromSamples,
   correctCount,
+  decorateWords,
   sampleProgress,
   scoreRun,
   streamWords,
@@ -19,12 +21,20 @@ import {
   oldBest,
   saveRun,
 } from "./history.js";
-import { weakestKeys, weakKeyWords } from "./weakKeys.js";
+import {
+  missedPracticeWords,
+  normalizeMissedWord,
+  weakestKeys,
+  weakKeyWords,
+} from "./weakKeys.js";
+import { codesForChar } from "./keyCodes.js";
 import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
 import KeyboardMenu from "./KeyboardMenu.jsx";
+import RaceTrack from "./RaceTrack.jsx";
+import { ghostRacers } from "./raceProgress.js";
 import TypingKeyboard from "./TypingKeyboard.jsx";
 import TypingText from "./TypingText.jsx";
 import useKeyboardView from "./useKeyboardView.js";
@@ -48,6 +58,10 @@ import {
   DURATIONS,
   WORD_COUNTS,
   CUSTOM_TEXT_LIMIT,
+  MISSED_WORD_COUNT,
+  MISSED_WORDS_LIMIT,
+  loadTextOptions,
+  saveTextOptions,
 } from "./practiceSettings.js";
 
 // Word tests have no clock to end them, so one left alone is thrown away.
@@ -71,6 +85,9 @@ export default function App() {
   const [duration, setDuration] = useState(60);
   const [wordCount, setWordCount] = useState(50);
   const [endsOn, setEndsOn] = useState("time");
+  const [textOptions, setTextOptions] = useState(loadTextOptions);
+  const { punctuation, numbers } = textOptions;
+  const [missedPractice, setMissedPractice] = useState(null);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const [textSource, setTextSource] = useState("words");
   const [customDraft, setCustomDraft] = useState(rememberedSetup.text);
@@ -88,6 +105,9 @@ export default function App() {
   const samplesRef = useRef([]);
   const missedRef = useRef({});
   const attemptsRef = useRef({});
+  const missedWordsRef = useRef([]);
+  const keyboardRef = useRef(null);
+  const lastPressedRef = useRef(null);
   const [ghost, setGhost] = useState(null);
   const [raceState, setRaceState] = useState({});
   const [raceRetry, setRaceRetry] = useState(0);
@@ -121,15 +141,47 @@ export default function App() {
   const raceAccount = publicRace ? null : user?.id;
   const raceAuthPending = !publicRace && (authRestoring || authLoading);
   const typingPage = page === "type" || page === "race";
-  const custom = textSource === "custom" && page !== "race";
-  const weak = textSource === "weak" && page !== "race" && !ghost;
-  const practice = custom || weak;
+  const missed = Boolean(missedPractice?.length) && page !== "race" && !ghost;
+  const custom =
+    textSource === "custom" && page !== "race" && !ghost && !missed;
+  const weak = textSource === "weak" && page !== "race" && !ghost && !missed;
+  const standard = !custom && !weak && !missed && !ghost;
+  const practice = !ghost && (custom || weak || missed);
+  const activePunctuation = ghost
+    ? ghost.limits.punctuation
+    : standard && punctuation;
+  const activeNumbers = ghost ? ghost.limits.numbers : standard && numbers;
   // A race keeps its own limits, so your settings are still there afterwards.
   const limits = ghost
     ? ghost.limits
-    : custom || endsOn === "time"
-      ? { seconds: custom ? customDuration : duration, words: null }
-      : { seconds: null, words: wordCount };
+    : missed
+      ? {
+          seconds: null,
+          words: MISSED_WORD_COUNT,
+          punctuation: false,
+          numbers: false,
+        }
+      : custom
+        ? {
+            seconds: customDuration,
+            words: null,
+            punctuation: false,
+            numbers: false,
+          }
+        : endsOn === "time"
+          ? {
+              seconds: duration,
+              words: null,
+              punctuation: activePunctuation,
+              numbers: activeNumbers,
+            }
+          : {
+              seconds: null,
+              words: wordCount,
+              punctuation: activePunctuation,
+              numbers: activeNumbers,
+            };
+  const barWords = !custom && endsOn === "words";
   const wordSetVersion = ghost?.word_set_version ?? WORD_SET_VERSION;
   const textSteps = limits.words ? 0 : Math.floor(run.typed.length / TEXT_STEP);
   const words = useMemo(() => {
@@ -139,18 +191,28 @@ export default function App() {
     }
     // The shortest word and its space take two characters.
     const count = limits.words ?? ((textSteps + 2) * TEXT_STEP) / 2;
-    return weak
-      ? weakKeyWords(seed, count, focusKeys)
-      : streamWords(seed, count, wordSetVersion);
+    if (missed) return missedPracticeWords(seed, count, missedPractice);
+    if (weak) return weakKeyWords(seed, count, focusKeys);
+    const base = streamWords(seed, count, wordSetVersion);
+    return activePunctuation || activeNumbers
+      ? decorateWords(base, seed, {
+          punctuation: activePunctuation,
+          numbers: activeNumbers,
+        })
+      : base;
   }, [
     custom,
     customText,
     textSteps,
     limits.words,
+    missed,
+    missedPractice,
     weak,
     seed,
     focusKeys,
     wordSetVersion,
+    activePunctuation,
+    activeNumbers,
   ]);
   const target = useMemo(() => words.join(" "), [words]);
   const [freshRun, setFreshRun] = useState(0);
@@ -168,7 +230,18 @@ export default function App() {
     seconds: Math.max(elapsed, 0.5),
   });
   const active = run.startedAt !== null && !run.result;
-  const mode = ghost?.mode ?? testMode(limits);
+  const mode = ghost
+    ? ghost.mode
+    : missed
+      ? `missed-${MISSED_WORD_COUNT}w`
+      : custom
+        ? `custom-${limits.seconds}s`
+        : weak
+          ? testMode({
+              seconds: limits.seconds,
+              words: limits.words,
+            }).replace(/^[a-z]+/, "weak")
+          : testMode(limits);
   const pbs = practice ? {} : loadPbs();
   const pb = pbs[bestKey(mode, wordSetVersion)] || null;
   const oldPb = !practice && !ghost && !pb ? oldBest(pbs, limits) : null;
@@ -196,6 +269,8 @@ export default function App() {
     samplesRef.current = [];
     missedRef.current = {};
     attemptsRef.current = {};
+    missedWordsRef.current = [];
+    lastPressedRef.current = null;
     setFocusKeys(weakestKeys(loadHistory()));
     setGhost(nextGhost);
     setLocalGhostUnavailable(false);
@@ -235,7 +310,7 @@ export default function App() {
           }
         : buildRunPayload({
             ...score,
-            mode: weak ? mode.replace(/^[a-z]+/, "weak") : mode,
+            mode,
             duration: limits.seconds ?? Math.ceil(seconds),
             wordCount: limits.words ?? countWords(typed),
             missed: { ...missedRef.current },
@@ -245,6 +320,7 @@ export default function App() {
             wordSetVersion,
           })),
       key_attempts: { ...attemptsRef.current },
+      missed_words: [...missedWordsRef.current],
       id: crypto.randomUUID(),
       created_at: new Date(at).toISOString(),
       raw: Math.round(presses / 5 / (seconds / 60)),
@@ -268,18 +344,10 @@ export default function App() {
       const localStatus = saved.persisted
         ? "Saved on this device."
         : "Kept for this session only.";
-      const {
-        id: _id,
-        created_at: _date,
-        raw: _raw,
-        key_attempts: _attempts,
-        consistency: _consistency,
-        ...payload
-      } = entry;
       setSaveStatus(`${localStatus} Saving to cloud...`);
       supabase
         .from("results")
-        .insert({ ...payload, user_id: user.id })
+        .insert(cloudRunPayload(entry, user.id))
         .abortSignal(AbortSignal.timeout(10000))
         .then(
           ({ error }) => {
@@ -332,7 +400,20 @@ export default function App() {
       updateRun({ ...current, now: at });
     }, 100);
     return () => clearInterval(timer);
-  }, [run.startedAt, run.result, limits.seconds, target, user?.id, typingPage]);
+  }, [
+    run.startedAt,
+    run.result,
+    limits.seconds,
+    limits.words,
+    mode,
+    practice,
+    custom,
+    seed,
+    wordSetVersion,
+    target,
+    user?.id,
+    typingPage,
+  ]);
 
   useEffect(() => {
     if (run.result && typingPage) resultRef.current?.focus();
@@ -421,6 +502,7 @@ export default function App() {
       return;
     }
     cloudRaceActive.current = true;
+    setMissedPractice(null);
     if (raceAuthPending || (!publicRace && !raceAccount)) return;
     let active = true;
     const controller = new AbortController();
@@ -481,6 +563,7 @@ export default function App() {
         return;
       e.preventDefault();
       inputRef.current?.focus();
+      lastPressedRef.current = { code: e.code, key: e.key };
       acceptText(runRef.current.typed + e.key);
     }
     window.addEventListener("keydown", onKey);
@@ -493,6 +576,12 @@ export default function App() {
     authOpen,
     limits.seconds,
     limits.words,
+    custom,
+    customText,
+    mode,
+    practice,
+    seed,
+    wordSetVersion,
     target,
   ]);
 
@@ -504,7 +593,10 @@ export default function App() {
           ? "/profile#history"
           : "/stats"
         : "/";
-    if (path === "/") reset({ nextGhost: null });
+    if (path === "/") {
+      setMissedPractice(null);
+      reset({ nextGhost: null });
+    }
     window.history.pushState({}, "", path);
     setRoute(path);
     setAuthOpen(false);
@@ -547,12 +639,33 @@ export default function App() {
     )
       return;
     const added = next.slice(current.typed.length);
+    const pressed = lastPressedRef.current;
+    lastPressedRef.current = null;
     for (let i = 0; i < added.length; i++) {
-      const expected = target[current.typed.length + i];
+      const pos = current.typed.length + i;
+      const expected = target[pos];
       const key = expected === " " ? "space" : expected.toLowerCase();
       attemptsRef.current[key] = (attemptsRef.current[key] || 0) + 1;
       if (added[i] !== expected) {
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
+        if (expected !== " ") {
+          const start = target.lastIndexOf(" ", pos) + 1;
+          const end = target.indexOf(" ", pos);
+          const rawWord = target.slice(start, end < 0 ? target.length : end);
+          const cleaned = normalizeMissedWord(rawWord, { custom });
+          if (
+            cleaned &&
+            missedWordsRef.current.length < MISSED_WORDS_LIMIT &&
+            !missedWordsRef.current.includes(cleaned)
+          ) {
+            missedWordsRef.current.push(cleaned);
+          }
+        }
+        const pressedCode =
+          added.length === 1 && pressed?.key === added[0] && pressed?.code
+            ? pressed.code
+            : codesForChar(added[i]).at(-1);
+        if (pressedCode) keyboardRef.current?.flashError(pressedCode);
       }
     }
     const updated = {
@@ -578,12 +691,25 @@ export default function App() {
   }
 
   function chooseSource(source) {
+    setMissedPractice(null);
     setTextSource(source);
     reset({ nextGhost: null });
   }
 
+  function chooseEndsOn(value) {
+    if (missed && textSource === "custom") setTextSource("words");
+    setMissedPractice(null);
+    setEndsOn(value);
+    reset({ nextGhost: null });
+  }
+
   function chooseLimit(amount) {
-    if (custom) {
+    if (missed) {
+      setMissedPractice(null);
+      if (textSource === "custom") setTextSource("words");
+      if (barWords) setWordCount(amount);
+      else setDuration(amount);
+    } else if (custom) {
       setCustomDuration(amount);
       setCustomSetupStatus(saveCustomSetup(customText, amount));
     } else if (limits.words) setWordCount(amount);
@@ -591,9 +717,43 @@ export default function App() {
     reset({ nextGhost: null });
   }
 
+  function toggleTextOption(option) {
+    const next = {
+      punctuation:
+        option === "punctuation" ? (missed ? true : !punctuation) : punctuation,
+      numbers: option === "numbers" ? (missed ? true : !numbers) : numbers,
+    };
+    if (missed) {
+      setMissedPractice(null);
+      setTextSource("words");
+    }
+    setTextOptions(next);
+    saveTextOptions(next);
+    reset({ nextGhost: null });
+  }
+
   function practiceWeakKeys() {
     navigate("type");
     chooseSource("weak");
+  }
+
+  function practiceMissedWords(wordList) {
+    const list = [
+      ...new Set(
+        (Array.isArray(wordList)
+          ? wordList
+          : runRef.current.result?.missed_words || []
+        ).filter(Boolean),
+      ),
+    ];
+    if (!list.length) return;
+    setMissedPractice(list);
+    if (page !== "type") {
+      window.history.pushState({}, "", "/");
+      setRoute("/");
+      setAuthOpen(false);
+    }
+    reset({ nextGhost: null });
   }
 
   function rematch(best = pb) {
@@ -635,6 +795,16 @@ export default function App() {
     (raceState.ready &&
       raceState.route === route &&
       raceState.userId === raceAccount);
+  const keyboardMounted =
+    typingPage && raceReady && !result && keyboardView.shown;
+  const nextHintChar =
+    keyboardMounted && keyboardView.hint ? target[run.typed.length] || "" : "";
+
+  useEffect(() => {
+    keyboardRef.current?.setHint(
+      nextHintChar ? codesForChar(nextHintChar) : [],
+    );
+  }, [nextHintChar, keyboardMounted]);
 
   if (
     authLoading ||
@@ -682,6 +852,7 @@ export default function App() {
             onProfileChange={updateOwnerProfile}
             onBack={() => navigate("type")}
             onPractice={practiceWeakKeys}
+            onMissedWords={practiceMissedWords}
             onRace={(mode) => navigate(`/profile/race/${mode}`)}
             freshRun={freshRun}
           />
@@ -691,6 +862,7 @@ export default function App() {
             onLogin={() => setAuthOpen(true)}
             onBack={() => navigate("type")}
             onPractice={practiceWeakKeys}
+            onMissedWords={practiceMissedWords}
             freshRun={freshRun}
           />
         ) : page === "profile" ? (
@@ -777,7 +949,9 @@ export default function App() {
                               ].map(([source, name]) => (
                                 <button
                                   key={source}
-                                  aria-pressed={textSource === source}
+                                  aria-pressed={
+                                    !missed && textSource === source
+                                  }
                                   onClick={() => chooseSource(source)}
                                 >
                                   {name}
@@ -795,11 +969,8 @@ export default function App() {
                                 ].map(([value, name]) => (
                                   <button
                                     key={value}
-                                    aria-pressed={endsOn === value}
-                                    onClick={() => {
-                                      setEndsOn(value);
-                                      reset({ nextGhost: null });
-                                    }}
+                                    aria-pressed={!missed && endsOn === value}
+                                    onClick={() => chooseEndsOn(value)}
                                   >
                                     {name}
                                   </button>
@@ -809,26 +980,52 @@ export default function App() {
                           )}
                           <fieldset>
                             <legend className="sr-only">
-                              {limits.words ? "Word count" : "Time limit"}
+                              {barWords ? "Word count" : "Time limit"}
                             </legend>
                             <div className="segmented">
-                              {(limits.words ? WORD_COUNTS : DURATIONS).map(
+                              {(barWords ? WORD_COUNTS : DURATIONS).map(
                                 (amount) => (
                                   <button
                                     key={amount}
                                     aria-pressed={
+                                      !missed &&
                                       amount ===
-                                      (limits.words ?? limits.seconds)
+                                        (barWords
+                                          ? wordCount
+                                          : custom
+                                            ? customDuration
+                                            : duration)
                                     }
                                     onClick={() => chooseLimit(amount)}
                                   >
                                     {amount}
-                                    {!limits.words && <span>s</span>}
+                                    {!barWords && <span>s</span>}
                                   </button>
                                 ),
                               )}
                             </div>
                           </fieldset>
+                          {(standard || missed) && (
+                            <fieldset>
+                              <legend className="sr-only">Text options</legend>
+                              <div className="segmented segmented-multi">
+                                <button
+                                  aria-pressed={!missed && punctuation}
+                                  onClick={() =>
+                                    toggleTextOption("punctuation")
+                                  }
+                                >
+                                  Punctuation
+                                </button>
+                                <button
+                                  aria-pressed={!missed && numbers}
+                                  onClick={() => toggleTextOption("numbers")}
+                                >
+                                  Numbers
+                                </button>
+                              </div>
+                            </fieldset>
+                          )}
                         </>
                       )}
                       <KeyboardMenu
@@ -837,15 +1034,17 @@ export default function App() {
                         onDone={() => inputRef.current?.focus()}
                       />
                     </div>
-                    {(custom || ghost || weak) && (
+                    {(custom || ghost || weak || missed) && (
                       <p className="settings-note">
                         {custom
                           ? "Repeats until the timer ends."
                           : ghost
                             ? "Race text and settings are locked."
-                            : focusKeys.length
-                              ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
-                              : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
+                            : missed
+                              ? `Practicing ${missedPractice.length} ${missedPractice.length === 1 ? "word" : "words"} you missed.`
+                              : focusKeys.length
+                                ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
+                                : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
                       </p>
                     )}
                     {custom && (
@@ -915,6 +1114,18 @@ export default function App() {
                 <div
                   className={`test-stage${keyboardView.shown ? " has-keyboard" : ""}`}
                 >
+                  {ghost && (
+                    <RaceTrack
+                      racers={ghostRacers({
+                        ghost,
+                        ghostCursor,
+                        correctChars: correctCount(target, run.typed),
+                        wpm: active ? live.wpm : 0,
+                        targetLength: target.length,
+                        handle: challengedHandle,
+                      })}
+                    />
+                  )}
                   <div className={`typing-card ${focused ? "is-focused" : ""}`}>
                     <TypingText
                       words={words}
@@ -960,6 +1171,13 @@ export default function App() {
                           ].includes(e.key)
                         )
                           e.preventDefault();
+                        if (
+                          e.key.length === 1 &&
+                          !e.ctrlKey &&
+                          !e.metaKey &&
+                          !e.altKey
+                        )
+                          lastPressedRef.current = { code: e.code, key: e.key };
                       }}
                       onPaste={(e) => e.preventDefault()}
                       onDrop={(e) => e.preventDefault()}
@@ -1006,7 +1224,9 @@ export default function App() {
                       <div style={{ transform: `scaleX(${progress / 100})` }} />
                     </div>
                   </div>
-                  {keyboardView.shown && <TypingKeyboard active={active} />}
+                  {keyboardView.shown && (
+                    <TypingKeyboard ref={keyboardRef} active={active} />
+                  )}
                   <div className="test-bottom">
                     <p id="typing-help">
                       <span className="sr-only">Tab restarts.</span>
@@ -1096,6 +1316,7 @@ export default function App() {
                   onRestart={() => reset()}
                   onRematch={() => rematch()}
                   onWeakKeys={() => chooseSource("weak")}
+                  onMissedWords={practiceMissedWords}
                   onBack={() => navigate("type")}
                 />
               )}

@@ -8,7 +8,7 @@ let sessionOnly = false;
 
 // Practice runs stay on this device and never count as bests.
 export const isPracticeMode = (mode) =>
-  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s))$/.test(mode || "");
+  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s)|missed-\d+w)$/.test(mode || "");
 
 // Bests from different word lists are not comparable, so they are kept apart.
 // The first list keeps its original keys.
@@ -59,7 +59,11 @@ export function loadPbs() {
 
 // The fastest best with the same time limit or word count from before tests
 // ended on only one of them.
-export function oldBest(pbs, { seconds, words }) {
+export function oldBest(
+  pbs,
+  { seconds, words, punctuation = false, numbers = false },
+) {
+  if (punctuation || numbers) return null;
   return Object.entries(pbs)
     .map(([key, pb]) => {
       const mode = key.split("@")[0];
@@ -106,14 +110,28 @@ export function saveRun(run) {
 export function formatMode(mode) {
   if (mode?.startsWith("custom-"))
     return `Custom text, ${mode.slice(7, -1)} seconds`;
-  const match = mode?.match(/^(time|words|weak)-(?:(\d+)w)?-?(?:(\d+)s)?$/);
-  if (!match) return mode;
+  const missed = mode?.match(/^missed-(\d+)w$/);
+  if (missed) return `Missed words, ${missed[1]} words`;
+  const match = mode?.match(
+    /^(time|words|weak)-(?:(\d+)w)?-?(?:(\d+)s)?(?:-(p|n|pn))?$/,
+  );
+  if (!match || (match[2] && match[3] && match[4])) return mode;
+  const extras =
+    match[4] === "pn"
+      ? "punctuation and numbers"
+      : match[4] === "p"
+        ? "punctuation"
+        : match[4] === "n"
+          ? "numbers"
+          : "";
   const label = [
     match[2] && `${match[2]} words`,
     match[3] && `${match[3]} seconds`,
+    extras,
   ]
     .filter(Boolean)
     .join(", ");
+  if (!label) return mode;
   return match[1] === "weak" ? `Weak keys, ${label}` : label;
 }
 

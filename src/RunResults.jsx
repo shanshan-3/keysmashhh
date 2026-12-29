@@ -1,8 +1,11 @@
+import { useEffect, useState } from "react";
 import { ghostOutcome, ghostPace } from "./ghosts.js";
 
 import CountUp from "./CountUp.jsx";
 import PaceChart from "./PaceChart.jsx";
+import MissedWords from "./MissedWords.jsx";
 import MissedKeysChart from "./MissedKeysChart.jsx";
+import ShareCard from "./ShareCard.jsx";
 
 export default function RunResults({
   ref,
@@ -11,11 +14,19 @@ export default function RunResults({
   challengedHandle,
   pb,
   saveStatus,
+  shareTitle,
   onRestart,
   onRematch,
   onWeakKeys,
+  onMissedWords,
   onBack,
 }) {
+  const [shareOpen, setShareOpen] = useState(false);
+
+  useEffect(() => {
+    setShareOpen(false);
+  }, [result?.id]);
+
   return (
     <section
       className="results"
@@ -23,6 +34,7 @@ export default function RunResults({
       tabIndex={-1}
       aria-label="Test results"
       onKeyDown={(e) => {
+        if (shareOpen) return;
         if (e.key === "Tab" && !e.shiftKey && e.target === e.currentTarget) {
           e.preventDefault();
           onRestart();
@@ -72,7 +84,14 @@ export default function RunResults({
             Leave race
           </button>
         )}
-        {!ghost && Object.keys(result.missed_keys).length > 0 && (
+        <button
+          type="button"
+          className="button"
+          onClick={() => setShareOpen(true)}
+        >
+          Share result
+        </button>
+        {!ghost && Object.keys(result.missed_keys || {}).length > 0 && (
           <button className="text-button" onClick={onWeakKeys}>
             Practice weak keys
           </button>
@@ -98,10 +117,18 @@ export default function RunResults({
           <dd>{Number(result.elapsed_s.toFixed(1))} seconds</dd>
         </div>
       </dl>
+      <MissedWords words={result.missed_words} onPractice={onMissedWords} />
       <MissedKeysChart missed={result.missed_keys} />
       <p className="result-meta" role="status">
         {saveStatus}
       </p>
+      <ShareCard
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        result={result}
+        ghost={ghost}
+        shareTitle={shareTitle}
+      />
     </section>
   );
 }

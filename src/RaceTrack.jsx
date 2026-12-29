@@ -1,0 +1,64 @@
+import "./race-share.css";
+
+const MAX_LANES = 6;
+
+function clampProgress(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(1, value));
+}
+
+function trackSummary(lanes) {
+  const names = lanes.map((racer) => racer.name || "Racer");
+  const list =
+    names.length <= 1
+      ? names[0] || ""
+      : names.length === 2
+        ? `${names[0]} and ${names[1]}`
+        : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`;
+  return `Race track with ${lanes.length} ${lanes.length === 1 ? "racer" : "racers"}: ${list}.`;
+}
+
+export default function RaceTrack({ racers }) {
+  const lanes = (Array.isArray(racers) ? racers : [])
+    .filter(Boolean)
+    .slice(0, MAX_LANES);
+  if (!lanes.length) return null;
+
+  return (
+    <div className="race-track" role="region" aria-label="Race track">
+      <p className="sr-only">{trackSummary(lanes)}</p>
+      <ol className="race-lanes">
+        {lanes.map((racer, index) => {
+          const name = racer.name || "Racer";
+          const progress = clampProgress(racer.progress);
+          const note = racer.note ?? "";
+          return (
+            <li
+              key={racer.id ?? `${name}-${index}`}
+              className={racer.you ? "race-lane is-you" : "race-lane"}
+            >
+              <span className="race-name" title={name}>
+                {name}
+              </span>
+              <span className="race-rail" aria-hidden="true">
+                <span className="race-rail-bar" />
+                <span className="race-finish" />
+                <span className="race-rail-travel">
+                  <span
+                    className="race-mover"
+                    style={{ "--progress": progress }}
+                  >
+                    <span className="race-marker" />
+                  </span>
+                </span>
+              </span>
+              <span className="race-note" title={note || undefined}>
+                {note}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

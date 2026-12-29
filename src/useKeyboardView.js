@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 
 const KEYBOARD_KEY = "keysmash-3d-keyboard-v1";
+const HINT_KEY = "keysmash-key-hint-v1";
 // Small and touch-first screens skip the download entirely.
 const query = window.matchMedia(
   "(min-width: 768px) and (not (pointer: coarse))",
@@ -24,8 +25,17 @@ function load() {
   }
 }
 
+function loadHint() {
+  try {
+    return globalThis.localStorage.getItem(HINT_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
 export default function useKeyboardView() {
   const [on, setOn] = useState(load);
+  const [hintOn, setHintOn] = useState(loadHint);
   const supported = useSyncExternalStore(subscribe, () => query.matches);
 
   function toggle() {
@@ -37,5 +47,16 @@ export default function useKeyboardView() {
     }
   }
 
-  return { supported, shown: supported && on, toggle };
+  function toggleHint() {
+    const next = !hintOn;
+    setHintOn(next);
+    try {
+      globalThis.localStorage.setItem(HINT_KEY, next ? "on" : "off");
+    } catch {
+      // The choice still applies for this visit.
+    }
+  }
+
+  const shown = supported && on;
+  return { supported, shown, toggle, hint: shown && hintOn, toggleHint };
 }

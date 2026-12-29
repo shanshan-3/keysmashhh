@@ -1,0 +1,259 @@
+/* Keycaps */
+.keycaps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 6px;
+  max-width: 100%;
+  padding-bottom: 4px;
+}
+.keycap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.35em;
+  height: 2.15em;
+  padding: 0 0.4em;
+  border-radius: 8px;
+  background: var(--key-cream);
+  color: var(--key-cream-text);
+  box-shadow: 0 4px 0 var(--key-cream-side);
+  font-family: var(--font);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+.keycap[data-tone="green"] {
+  background: var(--key-green);
+  color: var(--key-green-text);
+  box-shadow: 0 4px 0 var(--key-green-side);
+}
+.keycap[data-current="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px -3px -7px -3px;
+  border: 2px solid var(--accent);
+  border-radius: 11px;
+  pointer-events: none;
+}
+.keycap-space {
+  width: 0.65em;
+  height: 1px;
+}
+
+/* Share card dialog */
+.app-main .results > .share-dialog,
+.share-dialog {
+  animation: none;
+}
+.share-dialog {
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 32px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  transition:
+    opacity 180ms var(--ease),
+    transform 180ms var(--ease),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.share-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+  transition:
+    opacity 180ms var(--ease),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+.share-dialog:not([open]),
+.share-dialog:not([open])::backdrop {
+  opacity: 0;
+}
+.share-dialog:not([open]) {
+  transform: scale(0.97);
+}
+@starting-style {
+  .share-dialog[open],
+  .share-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .share-dialog[open] {
+    transform: scale(0.97);
+  }
+}
+.share-preview {
+  margin-top: 20px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #24352a;
+}
+.share-card-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+}
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.share-status {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.share-status:empty {
+  margin-top: 0;
+}
+
+/* Race track */
+.race-track {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  container-type: inline-size;
+}
+.race-lanes {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.race-lane {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  min-width: 0;
+}
+.race-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.race-lane.is-you .race-name {
+  color: var(--text);
+  font-weight: 600;
+}
+.race-rail {
+  position: relative;
+  height: 28px;
+  min-width: 0;
+  overflow-x: clip;
+}
+.race-rail-bar {
+  position: absolute;
+  left: 0;
+  right: 2px;
+  top: 50%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--line);
+  transform: translateY(-50%);
+}
+.race-finish {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--control-line);
+}
+.race-rail-travel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 22px;
+}
+.race-mover {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(calc(var(--progress, 0) * 100%), 0, 0);
+  transition: transform 160ms var(--ease);
+  will-change: transform;
+}
+.race-marker {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 18px;
+  height: 15px;
+  margin-top: -9px;
+  border: 1px solid var(--key-cream-side);
+  border-radius: 5px;
+  background: var(--key-cream);
+  box-shadow: 0 3px 0 var(--key-cream-side);
+}
+.race-lane.is-you .race-marker {
+  border-color: var(--key-green-side);
+  background: var(--key-green);
+  box-shadow: 0 3px 0 var(--key-green-side);
+}
+.race-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.race-lane.is-you .race-note {
+  color: var(--text);
+  font-weight: 500;
+}
+
+@container (max-width: 480px) {
+  .race-lane {
+    grid-template-columns: 74px minmax(0, 1fr) 76px;
+    gap: 8px;
+  }
+  .race-name,
+  .race-note {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 400px) {
+  .keycaps {
+    gap: 10px 5px;
+  }
+  .keycap {
+    min-width: 2.15em;
+    height: 2em;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 767px) {
+  .share-dialog {
+    padding: 20px;
+  }
+  .share-actions .button {
+    flex: 1 1 auto;
+  }
+  .race-track {
+    padding: 8px 12px;
+  }
+}

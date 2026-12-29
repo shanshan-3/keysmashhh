@@ -4,10 +4,12 @@ import { fmtDate, formatMode, isPracticeMode, loadHistory } from "./history.js";
 import PaceChart from "./PaceChart.jsx";
 import MissedKeysChart from "./MissedKeysChart.jsx";
 import MissedKeyboard from "./MissedKeyboard.jsx";
+import MissedWords from "./MissedWords.jsx";
 import ProgressSummary from "./ProgressSummary.jsx";
 import RunTrends from "./RunTrends.jsx";
 import useRunHistory from "./useRunHistory.js";
 import { RUN_PAGE_SIZE } from "./cloudHistory.js";
+import { topMissedWords } from "./weakKeys.js";
 
 const TABS = [
   ["trends", "Progress"],
@@ -27,6 +29,7 @@ export default function Stats({
   onLogin,
   onBack,
   onPractice,
+  onMissedWords,
   freshRun,
   embedded = false,
   cloudModes = [],
@@ -94,6 +97,10 @@ export default function Stats({
   ];
   // A test nobody typed in says nothing about speed.
   const recent = history.overview.filter((run) => run.wpm > 0);
+  const trippedWords = useMemo(
+    () => topMissedWords(localRuns, 12),
+    [localRuns],
+  );
   const selectedIndex = history.rows.findIndex(
     (run) => run.id === history.selected?.id,
   );
@@ -261,6 +268,14 @@ export default function Stats({
                         </button>
                       </div>
                     )}
+                    {source === "local" && (
+                      <MissedWords
+                        words={trippedWords}
+                        title="Words that trip you up"
+                        subtitle="Most often missed across your recent tests on this device."
+                        onPractice={onMissedWords}
+                      />
+                    )}
                   </>
                 )}
               </section>
@@ -336,6 +351,10 @@ export default function Stats({
                                 ? history.details.samples
                                 : []
                             }
+                          />
+                          <MissedWords
+                            words={history.details.missed_words}
+                            onPractice={onMissedWords}
                           />
                           <MissedKeysChart
                             missed={history.details.missed_keys}

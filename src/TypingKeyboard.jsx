@@ -1,9 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { isTypingKey } from "./keySounds.js";
 
-export default function TypingKeyboard({ active }) {
+function TypingKeyboard({ ref, active }) {
   const containerRef = useRef(null);
+  const sceneRef = useRef(null);
+  const pendingHintRef = useRef([]);
   const [status, setStatus] = useState("loading");
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      setHint(codes) {
+        pendingHintRef.current = codes;
+        sceneRef.current?.setHint(codes);
+      },
+      flashError(code) {
+        sceneRef.current?.flashError(code);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -20,6 +36,9 @@ export default function TypingKeyboard({ active }) {
             return;
           }
           keyboard = created;
+          sceneRef.current = created;
+          if (pendingHintRef.current.length)
+            created.setHint(pendingHintRef.current);
           setStatus("ready");
           window.addEventListener(
             "keydown",
@@ -47,6 +66,7 @@ export default function TypingKeyboard({ active }) {
       );
     return () => {
       controller.abort();
+      sceneRef.current = null;
       keyboard?.dispose();
     };
   }, []);
@@ -97,3 +117,5 @@ export default function TypingKeyboard({ active }) {
     </div>
   );
 }
+
+export default memo(TypingKeyboard);

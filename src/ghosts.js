@@ -1,4 +1,9 @@
-import { parseMode, streamWords, WORD_SET_VERSIONS } from "./engine.js";
+import {
+  decorateWords,
+  parseMode,
+  streamWords,
+  WORD_SET_VERSIONS,
+} from "./engine.js";
 
 export function prepareGhost(record) {
   if (!record) return null;
@@ -17,7 +22,11 @@ export function prepareGhost(record) {
     return null;
   // A timed test has no last word, so its ghost has no finish line.
   const length = limits.words
-    ? streamWords(record.seed, limits.words, version).join(" ").length
+    ? decorateWords(
+        streamWords(record.seed, limits.words, version),
+        record.seed,
+        limits,
+      ).join(" ").length
     : Infinity;
   const source = Array.isArray(record.trace)
     ? record.trace

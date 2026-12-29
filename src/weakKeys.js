@@ -1,5 +1,6 @@
 import { WORDS_V2 } from "./words.js";
 import { randomFromSeed } from "./engine.js";
+import { CUSTOM_MISSED_WORD_MAX } from "./practiceSettings.js";
 
 const FOCUS_KEYS = 3;
 // Steadies the miss rate of keys that have only been typed a few times.
@@ -40,6 +41,53 @@ export function weakKeyWords(seed, count, keys) {
   while (words.length < count) {
     const word = pick(pools.length && random() < 0.75 ? pick(pools) : WORDS_V2);
     if (word !== words.at(-1)) words.push(word);
+  }
+  return words;
+}
+
+// Normalise a word where a wrong character was typed before saving locally.
+export function normalizeMissedWord(word, { custom = false } = {}) {
+  if (typeof word !== "string" || !word) return "";
+  if (custom) return word.length <= CUSTOM_MISSED_WORD_MAX ? word : "";
+  const cleaned = word.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, "");
+  if (
+    !cleaned ||
+    /^\d+$/.test(cleaned) ||
+    cleaned.length > CUSTOM_MISSED_WORD_MAX
+  )
+    return "";
+  return cleaned;
+}
+
+// Most frequently missed words across recent local runs, highest first.
+export function topMissedWords(runs, limit = 12) {
+  const totals = new Map();
+  for (const run of runs || []) {
+    if (!Array.isArray(run?.missed_words)) continue;
+    for (const word of new Set(run.missed_words)) {
+      if (typeof word !== "string" || !word) continue;
+      totals.set(word, (totals.get(word) || 0) + 1);
+    }
+  }
+  return [...totals.entries()]
+    .sort(([a, first], [b, second]) => second - first || a.localeCompare(b))
+    .slice(0, limit);
+}
+
+// About three in four words come from the missed list; avoid repeats unless
+// the chosen pool only has the previous word.
+export function missedPracticeWords(seed, count, missedList) {
+  const pool = [
+    ...new Set((missedList || []).filter((w) => typeof w === "string" && w)),
+  ];
+  const random = randomFromSeed(seed);
+  const pick = (list) => list[Math.floor(random() * list.length)];
+  const words = [];
+  while (words.length < count) {
+    const prev = words.at(-1);
+    const source = pool.length && random() < 0.75 ? pool : WORDS_V2;
+    const choices = source.filter((word) => word !== prev);
+    words.push(pick(choices.length ? choices : source));
   }
   return words;
 }

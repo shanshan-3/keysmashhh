@@ -63,6 +63,13 @@ export default function KeyboardMenu({ view, running, onDone }) {
             onChange={view.toggle}
           />
         )}
+        {view.shown && (
+          <Switch
+            label="Show next key"
+            checked={view.hint}
+            onChange={view.toggleHint}
+          />
+        )}
       </div>
     </fieldset>
   );

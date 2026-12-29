@@ -16,6 +16,7 @@ export default function OwnerProfile({
   user,
   ownerProfile,
   onPractice,
+  onMissedWords,
   onProfileChange,
   onBack,
   onRace,
@@ -56,6 +57,7 @@ export default function OwnerProfile({
         user={user}
         onBack={onBack}
         onPractice={onPractice}
+        onMissedWords={onMissedWords}
         freshRun={freshRun}
         cloudModes={(profile.personal_bests || []).map((record) => record.mode)}
         embedded

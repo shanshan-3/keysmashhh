@@ -5,12 +5,13 @@ KEYSMASH is a browser typing app for practicing speed and accuracy through timed
 The app includes:
 
 - Timed tests of 15, 30, 60, or 120 seconds that always run to the end of the clock, and word tests of 25, 50, or 100 words. Bests from older tests that had both limits are kept and can still be raced.
+- Independent Punctuation (with capitals) and Numbers toggles for standard tests, with separate personal bests and ghost races.
 - Three lines of text that slide up as you type.
 - A 924-word list that covers every letter, with bests kept separate from the original list.
-- Weak-key practice that builds text from the letters missed most often in recent runs.
+- Weak-key practice that builds text from the letters missed most often in recent runs, and missed-word practice that drills words you mistyped on this device.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.
 - Optional mechanical keyboard sounds with 22 switches and a volume control, for physical keyboards. See [sound credits](public/sound-credits.txt).
-- A 3D keyboard on larger screens whose keys move as you type, with an on/off setting. See [model credits](public/models/CREDITS.txt).
+- A 3D keyboard on larger screens whose keys move as you type, with an on/off setting, mistake flash on wrong keys, and an optional next-key hint. See [model credits](public/models/CREDITS.txt).
 - A focus view that hides the settings while a test is running.
 - Results with speed, accuracy, steadiness, a speed chart that marks your mistakes, and the keys you missed.
 - Past-run browsing with mode filters, 20 runs per page, individual run charts, and Newer/Older controls.

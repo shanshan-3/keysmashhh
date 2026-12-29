@@ -15,6 +15,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 const MODEL_URL = "/models/keyboard.glb";
 const PRESS_DEPTH = 3;
 const PRESS_MS = 45;
+const ERROR_FLASH_MS = 160;
 // Nearly overhead, leaning just enough for a key press to be visible.
 const VIEW_DIRECTION = new Vector3(0, 1, 0.3).normalize();
 
@@ -51,6 +52,8 @@ export async function createKeyboardScene(container, signal) {
   root.traverse((node) => node.isMesh && materials.add(node.material));
   const keys = new Map();
   let pressedMaterial;
+  let hintMaterial;
+  let errorMaterial;
   for (const node of model.scene.getObjectByName("Keys").children) {
     if (!pressedMaterial) {
       pressedMaterial = node.material.clone();
@@ -58,6 +61,18 @@ export async function createKeyboardScene(container, signal) {
       pressedMaterial.emissiveIntensity = 0.22;
       pressedMaterial.color.set("#8fd07f");
       materials.add(pressedMaterial);
+
+      hintMaterial = node.material.clone();
+      hintMaterial.emissive = new Color("#8fd07f");
+      hintMaterial.emissiveIntensity = 0.12;
+      hintMaterial.color.set("#ffffff").lerp(new Color("#8fd07f"), 0.45);
+      materials.add(hintMaterial);
+
+      errorMaterial = node.material.clone();
+      errorMaterial.emissive = new Color("#d9483b");
+      errorMaterial.emissiveIntensity = 0.24;
+      errorMaterial.color.set("#d9483b");
+      materials.add(errorMaterial);
     }
     keys.set(node.name, {
       node,
@@ -65,6 +80,8 @@ export async function createKeyboardScene(container, signal) {
       rest: node.position.z,
       depth: 0,
       down: false,
+      hint: false,
+      errorTimer: 0,
     });
   }
 
@@ -91,10 +108,36 @@ export async function createKeyboardScene(container, signal) {
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let last = 0;
+  let disposed = false;
+  let hinted = new Set();
+
+  // Single priority helper so overlapping error, press and hint never stick.
+  function keyState(key) {
+    if (key.errorTimer) return "error";
+    if (key.down) return "pressed";
+    if (key.hint) return "hint";
+    return "normal";
+  }
+
+  function applyMaterial(key) {
+    const state = keyState(key);
+    const next =
+      state === "error"
+        ? errorMaterial
+        : state === "pressed"
+          ? pressedMaterial
+          : state === "hint"
+            ? hintMaterial
+            : key.material;
+    if (key.node.material === next) return false;
+    key.node.material = next;
+    return true;
+  }
 
   // Frames are drawn only while a key is moving, so an idle keyboard is free.
   function draw(now) {
     frame = 0;
+    if (disposed) return;
     const step = last ? (now - last) / PRESS_MS : 0.35;
     last = now;
     let moving = false;
@@ -113,7 +156,7 @@ export async function createKeyboardScene(container, signal) {
     else last = 0;
   }
   function request() {
-    if (!frame) frame = requestAnimationFrame(draw);
+    if (!frame && !disposed) frame = requestAnimationFrame(draw);
   }
 
   function resize() {
@@ -137,16 +180,78 @@ export async function createKeyboardScene(container, signal) {
 
   return {
     setKey(code, down) {
+      if (disposed) return;
       const key = keys.get(code);
       if (!key || key.down === down) return;
       key.down = down;
-      key.node.material = down ? pressedMaterial : key.material;
+      applyMaterial(key);
       request();
     },
+    setHint(codes) {
+      if (disposed) return;
+      const next = new Set(Array.isArray(codes) ? codes : []);
+      let dirty = false;
+      for (const code of hinted) {
+        if (next.has(code)) continue;
+        const key = keys.get(code);
+        if (key) {
+          key.hint = false;
+          if (applyMaterial(key)) dirty = true;
+        }
+      }
+      const active = new Set();
+      for (const code of next) {
+        const key = keys.get(code);
+        if (!key) continue;
+        active.add(code);
+        if (!key.hint) {
+          key.hint = true;
+          if (applyMaterial(key)) dirty = true;
+        }
+      }
+      hinted = active;
+      if (dirty) request();
+    },
+    flashError(code) {
+      if (disposed) return;
+      const key = keys.get(code);
+      if (!key) return;
+      if (key.errorTimer) clearTimeout(key.errorTimer);
+      key.errorTimer = setTimeout(() => {
+        key.errorTimer = 0;
+        if (disposed) return;
+        if (applyMaterial(key)) request();
+      }, ERROR_FLASH_MS);
+      if (applyMaterial(key)) request();
+    },
     releaseAll() {
-      for (const code of keys.keys()) this.setKey(code, false);
+      if (disposed) return;
+      let dirty = false;
+      for (const key of keys.values()) {
+        if (key.errorTimer) {
+          clearTimeout(key.errorTimer);
+          key.errorTimer = 0;
+        }
+        if (key.down) {
+          key.down = false;
+          dirty = true;
+        }
+        if (applyMaterial(key) || key.depth > 0) dirty = true;
+      }
+      if (dirty) request();
+    },
+    getKeyState(code) {
+      const key = keys.get(code);
+      return key ? keyState(key) : null;
     },
     dispose() {
+      disposed = true;
+      for (const key of keys.values()) {
+        if (key.errorTimer) {
+          clearTimeout(key.errorTimer);
+          key.errorTimer = 0;
+        }
+      }
       observer.disconnect();
       cancelAnimationFrame(frame);
       root.traverse((node) => node.geometry?.dispose());
