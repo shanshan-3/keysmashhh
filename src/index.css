@@ -1100,8 +1100,14 @@ kbd {
 }
 
 /* Results */
-.is-result :is(.test-settings, .settings-note) {
+.is-result .test-settings {
   margin-bottom: 0;
+}
+.is-result .settings-note {
+  margin: 12px 0 0;
+}
+.is-result .custom-editor {
+  margin-top: 24px;
 }
 .results {
   padding: 32px var(--gutter) 48px;
