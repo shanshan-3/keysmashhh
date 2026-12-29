@@ -38,9 +38,25 @@ export default function Masthead({
         onClick={() => onNavigate("type")}
         aria-label="Keysmash home"
       >
-        <img src="/favicon.svg" alt="" width="28" height="28" />
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="var(--key-green-side)" />
+          <rect
+            x="7"
+            y="4"
+            width="50"
+            height="50"
+            rx="12"
+            fill="var(--key-green)"
+          />
+          <g fill="#fff">
+            <circle cx="18.5" cy="29" r="4.8" />
+            <circle cx="32" cy="29" r="4.8" />
+            <circle cx="45.5" cy="29" r="4.8" />
+          </g>
+        </svg>
         Keysmash
       </button>
+      {page === "type" && <h1 className="sr-only">Typing test</h1>}
       <nav className="desktop-navigation" aria-label="Main navigation">
         <button
           aria-current={page === "type" ? "page" : undefined}

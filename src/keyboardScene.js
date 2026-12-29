@@ -1,5 +1,6 @@
 import {
   Box3,
+  CanvasTexture,
   Color,
   DirectionalLight,
   Group,
@@ -13,14 +14,56 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { chartColor } from "./chartTheme.js";
 import { reducedMotion } from "./motion.js";
 
 const MODEL_URL = "/models/keyboard.glb";
 const PRESS_DEPTH = 3;
 const PRESS_MS = 45;
 const ERROR_FLASH_MS = 160;
+// The two paints in the model's texture: green modifiers, cream letters.
+const PAINT_MOD = [75, 96, 64];
+const PAINT_LETTER = [238, 216, 196];
 // Nearly overhead, leaning just enough for a key press to be visible.
 const VIEW_DIRECTION = new Vector3(0, 1, 0.3).normalize();
+
+const channels = (name) =>
+  chartColor(name)
+    .match(/[0-9a-f]{2}/gi)
+    .map((part) => parseInt(part, 16));
+
+// Repaints a texture. Each pixel sits between two paints, so the soft edges of
+// the letters survive.
+function repaint(texture, from, to, target) {
+  const { width, height } = texture.image;
+  const canvas = target?.image ?? document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(texture.image, 0, 0);
+  const pixels = context.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  const span = from[1].map((value, i) => value - from[0][i]);
+  const size = span.reduce((sum, value) => sum + value * value, 0);
+  for (let p = 0; p < data.length; p += 4) {
+    let mix = 0;
+    for (let i = 0; i < 3; i++) mix += (data[p + i] - from[0][i]) * span[i];
+    mix = Math.max(0, Math.min(1, mix / size));
+    for (let i = 0; i < 3; i++)
+      data[p + i] = to[0][i] + (to[1][i] - to[0][i]) * mix;
+  }
+  context.putImageData(pixels, 0, 0);
+  const painted = target ?? new CanvasTexture(canvas);
+  if (!target) {
+    painted.colorSpace = texture.colorSpace;
+    painted.flipY = texture.flipY;
+    painted.wrapS = texture.wrapS;
+    painted.wrapT = texture.wrapT;
+    painted.anisotropy = texture.anisotropy;
+  }
+  painted.needsUpdate = true;
+  return painted;
+}
 
 // Key nodes in the model are named after KeyboardEvent.code values.
 export async function createKeyboardScene(container, signal) {
@@ -87,6 +130,62 @@ export async function createKeyboardScene(container, signal) {
       errorTimer: 0,
     });
   }
+
+  // Escape and Enter may carry their own color.
+  const popMaterial = keys.get("Escape").material.clone();
+  materials.add(popMaterial);
+  for (const code of ["Escape", "Enter"]) {
+    const key = keys.get(code);
+    key.material = popMaterial;
+    key.node.material = popMaterial;
+  }
+  const keyMaterial = keys.get("KeyA").material;
+  const keyPaint = keyMaterial.map;
+  const caseMaterials = [...materials].filter(
+    (material) => material.map && material.map !== keyPaint,
+  );
+  const casePaints = caseMaterials.map((material) => material.map);
+  let paintedKeys;
+  let paintedPop;
+  let paintedCases = [];
+
+  function setColors() {
+    const letter = channels("--key-letter");
+    const mod = channels("--key-mod");
+    const pop = channels("--key-pop");
+    const caseColor = channels("--key-case");
+    const paints = [PAINT_MOD, PAINT_LETTER];
+    paintedKeys = repaint(keyPaint, paints, [mod, letter], paintedKeys);
+    paintedPop = repaint(keyPaint, paints, [pop, letter], paintedPop);
+    for (const material of [
+      keyMaterial,
+      pressedMaterial,
+      hintMaterial,
+      errorMaterial,
+    ])
+      material.map = paintedKeys;
+    popMaterial.map = paintedPop;
+    paintedCases = casePaints.map((paint, index) =>
+      repaint(
+        paint,
+        [
+          [0, 0, 0],
+          [37, 49, 36],
+        ],
+        [caseColor.map((value) => value * 0.4), caseColor],
+        paintedCases[index],
+      ),
+    );
+    caseMaterials.forEach((material, index) => {
+      material.map = paintedCases[index];
+    });
+    const glow = new Color(chartColor("--key-glow"));
+    pressedMaterial.emissive.copy(glow);
+    pressedMaterial.color.copy(glow);
+    hintMaterial.emissive.copy(glow);
+    hintMaterial.color.set("#ffffff").lerp(glow, 0.45);
+  }
+  setColors();
 
   // Without perspective the sides stay parallel, so the keyboard faces the typist.
   const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 5000);
@@ -205,6 +304,11 @@ export async function createKeyboardScene(container, signal) {
       while (node && !keys.has(node.name)) node = node.parent;
       return node?.name ?? null;
     },
+    setColors() {
+      if (disposed) return;
+      setColors();
+      request();
+    },
     setHint(codes) {
       if (disposed) return;
       const next = new Set(Array.isArray(codes) ? codes : []);
@@ -278,6 +382,8 @@ export async function createKeyboardScene(container, signal) {
           if (value?.isTexture) value.dispose();
         material.dispose();
       }
+      keyPaint.dispose();
+      for (const paint of casePaints) paint.dispose();
       environment.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

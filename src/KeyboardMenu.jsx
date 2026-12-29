@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import KeySounds from "./KeySounds.jsx";
 import AnimationsSwitch from "./AnimationsSwitch.jsx";
+import KeyColorPicker from "./KeyColorPicker.jsx";
 import Switch from "./Switch.jsx";
 
 export default function KeyboardMenu({ view, running, onDone }) {
@@ -55,7 +56,13 @@ export default function KeyboardMenu({ view, running, onDone }) {
         </button>
       </div>
       {/* Stays mounted while closed, because it also plays the sounds. */}
-      <div id="keyboard-options" className="keyboard-menu-panel" hidden={!open}>
+      {/* Focusable, so a click on its text or gaps does not close it. */}
+      <div
+        id="keyboard-options"
+        className="keyboard-menu-panel"
+        tabIndex={-1}
+        hidden={!open}
+      >
         <KeySounds />
         {view.supported && (
           <Switch
@@ -71,6 +78,7 @@ export default function KeyboardMenu({ view, running, onDone }) {
             onChange={view.toggleHint}
           />
         )}
+        <KeyColorPicker />
         <AnimationsSwitch />
       </div>
     </fieldset>

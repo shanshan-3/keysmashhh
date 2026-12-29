@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import AnimationsSwitch from "./AnimationsSwitch.jsx";
+import KeyColorPicker from "./KeyColorPicker.jsx";
 import TestSettings from "./TestSettings.jsx";
 
 // Phone bottom sheet for test options, using a native modal dialog.
@@ -87,6 +88,7 @@ export default function OptionsDialog({
             variant="panel"
             onApplyCustomText={handleApplyCustom}
           />
+          <KeyColorPicker />
           <AnimationsSwitch />
         </div>
         <div className="options-footer">

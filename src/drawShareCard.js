@@ -1,3 +1,4 @@
+import { chartColor } from "./chartTheme.js";
 import { smoothPace } from "./chartMath.js";
 import { formatMode } from "./history.js";
 
@@ -5,19 +6,25 @@ export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
 const FONT = '"Geist", -apple-system, "Segoe UI", sans-serif';
-const COLORS = {
-  bg: "#24352a",
-  cream: "#fbeedb",
-  creamSide: "#d9c3a5",
-  creamText: "#35512f",
-  green: "#4f7048",
-  greenSide: "#33492f",
-  greenText: "#fff6e8",
-  muted: "#c5d4c3",
-  pace: "#8fd07f",
-  paceFill: "rgba(143, 208, 127, 0.14)",
-  baseline: "rgba(251, 238, 219, 0.16)",
-};
+// Read when drawing, so the card matches the chosen key colors.
+let COLORS;
+function readColors() {
+  const cream = chartColor("--key-cream");
+  const glow = chartColor("--key-glow");
+  return {
+    bg: chartColor("--card-bg"),
+    cream,
+    creamSide: chartColor("--key-cream-side"),
+    creamText: chartColor("--key-cream-text"),
+    green: chartColor("--key-green"),
+    greenSide: chartColor("--key-green-side"),
+    greenText: chartColor("--key-green-text"),
+    muted: `${cream}c4`,
+    pace: glow,
+    paceFill: `${glow}24`,
+    baseline: `${cream}29`,
+  };
+}
 
 function roundRectPath(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -332,6 +339,7 @@ function drawPaceChart(ctx, samples, left, right, top, bottom) {
 }
 
 export function drawShareCard(canvas, rawData) {
+  COLORS = readColors();
   if (!canvas) return;
   if (canvas.width !== CARD_WIDTH) canvas.width = CARD_WIDTH;
   if (canvas.height !== CARD_HEIGHT) canvas.height = CARD_HEIGHT;

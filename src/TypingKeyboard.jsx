@@ -1,4 +1,5 @@
 import { memo, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useKeyColors } from "./keyColors.js";
 import { isTypingKey } from "./keySounds.js";
 
 function TypingKeyboard({ ref, active }) {
@@ -7,6 +8,7 @@ function TypingKeyboard({ ref, active }) {
   const pendingHintRef = useRef([]);
   const clickedRef = useRef(null);
   const [status, setStatus] = useState("loading");
+  const colors = useKeyColors();
 
   useImperativeHandle(
     ref,
@@ -71,6 +73,10 @@ function TypingKeyboard({ ref, active }) {
       keyboard?.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    sceneRef.current?.setColors();
+  }, [colors]);
 
   // Once the settings have folded away, show the keyboard without hiding the
   // clock. The clock wins when both do not fit.

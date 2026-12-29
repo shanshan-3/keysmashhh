@@ -87,6 +87,144 @@
   }
 }
 
+/* Key colors: one choice paints the 3D keyboard, the keycaps and the accent. */
+[data-keys="forest"] {
+  --key-cream: #fbeedb;
+  --key-cream-side: #d9c3a5;
+  --key-cream-text: #35512f;
+  --key-green: #4f7048;
+  --key-green-side: #33492f;
+  --key-green-text: #fff6e8;
+  --key-letter: #eed8c4;
+  --key-mod: #4b6040;
+  --key-pop: #4b6040;
+  --key-case: #253124;
+  --key-glow: #8fd07f;
+  --card-bg: #24352a;
+}
+[data-keys="ember"] {
+  --accent: #ad3d0c;
+  --accent-fill: #a93c0d;
+  --accent-hover: color-mix(in srgb, #a93c0d 84%, black);
+  --accent-tint: color-mix(in srgb, #a93c0d 16%, white);
+  --accent-side: color-mix(in srgb, #a93c0d 64%, black);
+  --key-cream: #ececea;
+  --key-cream-side: #bcbcb9;
+  --key-cream-text: #33363c;
+  --key-green: #c84a14;
+  --key-green-side: #86300b;
+  --key-green-text: #ffffff;
+  --key-letter: #d6d6d3;
+  --key-mod: #4b4f57;
+  --key-pop: #d9531a;
+  --key-case: #1f2023;
+  --key-glow: #ff8a4c;
+  --card-bg: #26272b;
+}
+[data-keys="rose"] {
+  --accent: #a3375c;
+  --accent-fill: #a63a60;
+  --accent-hover: color-mix(in srgb, #a63a60 84%, black);
+  --accent-tint: color-mix(in srgb, #a63a60 16%, white);
+  --accent-side: color-mix(in srgb, #a63a60 64%, black);
+  --key-cream: #fbe9e6;
+  --key-cream-side: #dcbdb8;
+  --key-cream-text: #7a2947;
+  --key-green: #b34a6d;
+  --key-green-side: #74294a;
+  --key-green-text: #ffffff;
+  --key-letter: #eed3ce;
+  --key-mod: #46393f;
+  --key-pop: #c06a86;
+  --key-case: #2b2327;
+  --key-glow: #ff9dbb;
+  --card-bg: #35232b;
+}
+[data-keys="ocean"] {
+  --accent: #1f6187;
+  --accent-fill: #23668d;
+  --accent-hover: color-mix(in srgb, #23668d 84%, black);
+  --accent-tint: color-mix(in srgb, #23668d 16%, white);
+  --accent-side: color-mix(in srgb, #23668d 64%, black);
+  --key-cream: #eaf2f7;
+  --key-cream-side: #b5c8d4;
+  --key-cream-text: #174a68;
+  --key-green: #2b6d94;
+  --key-green-side: #184863;
+  --key-green-text: #ffffff;
+  --key-letter: #d0dee8;
+  --key-mod: #2a5f80;
+  --key-pop: #2a5f80;
+  --key-case: #18323f;
+  --key-glow: #6cc4f5;
+  --card-bg: #173040;
+}
+[data-keys="plum"] {
+  --accent: #6a42a8;
+  --accent-fill: #6d46ab;
+  --accent-hover: color-mix(in srgb, #6d46ab 84%, black);
+  --accent-tint: color-mix(in srgb, #6d46ab 16%, white);
+  --accent-side: color-mix(in srgb, #6d46ab 64%, black);
+  --key-cream: #f0eaf8;
+  --key-cream-side: #c9bbdd;
+  --key-cream-text: #4b2c80;
+  --key-green: #7650b4;
+  --key-green-side: #4b3079;
+  --key-green-text: #ffffff;
+  --key-letter: #dbd0ec;
+  --key-mod: #5b3f8c;
+  --key-pop: #5b3f8c;
+  --key-case: #2a2040;
+  --key-glow: #b48cff;
+  --card-bg: #2b2042;
+}
+[data-keys="mono"] {
+  --accent: #3f3f45;
+  --accent-fill: #46464c;
+  --accent-hover: color-mix(in srgb, #46464c 84%, black);
+  --accent-tint: color-mix(in srgb, #46464c 16%, white);
+  --accent-side: color-mix(in srgb, #46464c 64%, black);
+  --key-cream: #f4f4f5;
+  --key-cream-side: #c6c6cb;
+  --key-cream-text: #2a2a2e;
+  --key-green: #4a4a51;
+  --key-green-side: #29292d;
+  --key-green-text: #ffffff;
+  --key-letter: #dadade;
+  --key-mod: #333338;
+  --key-pop: #333338;
+  --key-case: #19191b;
+  --key-glow: #a9a9b3;
+  --card-bg: #232326;
+}
+@media (prefers-color-scheme: dark) {
+  [data-keys="ember"] {
+    --accent: #ff9a68;
+    --accent-hover: color-mix(in srgb, #a93c0d 86%, white);
+    --accent-tint: color-mix(in srgb, #a93c0d 34%, #0c0c0d);
+  }
+  [data-keys="rose"] {
+    --accent: #f29bb7;
+    --accent-hover: color-mix(in srgb, #a63a60 86%, white);
+    --accent-tint: color-mix(in srgb, #a63a60 34%, #0c0c0d);
+  }
+  [data-keys="ocean"] {
+    --accent: #7fc1e6;
+    --accent-hover: color-mix(in srgb, #23668d 86%, white);
+    --accent-tint: color-mix(in srgb, #23668d 34%, #0c0c0d);
+  }
+  [data-keys="plum"] {
+    --accent: #bfa2f2;
+    --accent-hover: color-mix(in srgb, #6d46ab 86%, white);
+    --accent-tint: color-mix(in srgb, #6d46ab 34%, #0c0c0d);
+  }
+  [data-keys="mono"] {
+    --accent: #d2d2d8;
+    --accent-hover: color-mix(in srgb, #46464c 86%, white);
+    --accent-tint: color-mix(in srgb, #46464c 34%, #0c0c0d);
+  }
+}
+
 * {
   box-sizing: border-box;
 }
@@ -207,7 +345,7 @@ p {
   line-height: 1;
   min-height: 44px;
 }
-.wordmark img {
+.wordmark svg {
   width: 28px;
   height: 28px;
   margin-right: 9px;
@@ -451,6 +589,23 @@ kbd {
   white-space: nowrap;
 }
 
+.caps-note {
+  padding: 4px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-tint);
+  color: var(--text);
+  font-weight: 500;
+}
+/* A click on empty space focuses the page itself, which needs no ring. */
+.app-main:focus-visible {
+  outline: none;
+}
+/* Darker instead of lighter, so the letters stay readable on the accent. */
+.button.primary kbd {
+  background: rgb(0 0 0 / 0.22);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.3);
+}
+
 /* Typing screen: settings */
 .test-console {
   min-width: 0;
@@ -523,6 +678,9 @@ kbd {
 .keyboard-menu {
   position: relative;
 }
+.keyboard-menu-panel:focus {
+  outline: none;
+}
 .keyboard-menu-panel {
   transform-origin: top right;
   position: absolute;
@@ -571,6 +729,58 @@ kbd {
   kbd {
     display: none;
   }
+}
+.key-colors-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.key-colors label {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 10px 4px 6px;
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.key-colors label:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 600;
+}
+.key-colors label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.key-colors-caps {
+  display: flex;
+  gap: 3px;
+}
+.key-colors-caps i {
+  width: 18px;
+  height: 17px;
+  border-radius: 5px;
+  background: var(--key-cream);
+  box-shadow: 0 3px 0 var(--key-cream-side);
+  transition:
+    transform var(--quick) var(--spring),
+    box-shadow var(--quick) var(--spring);
+}
+.key-colors-caps i:nth-child(2) {
+  background: var(--key-mod);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--key-mod) 65%, black);
+}
+.key-colors-caps i:nth-child(3) {
+  background: var(--key-green);
+  box-shadow: 0 3px 0 var(--key-green-side);
+}
+.key-colors label:active .key-colors-caps i {
+  transform: translateY(3px);
+  box-shadow: none;
 }
 .switch {
   display: flex;
@@ -2956,7 +3166,7 @@ thead th {
     transform: translateY(3px) scale(0.96);
   }
 }
-.wordmark:is(:hover, :focus-visible) img {
+.wordmark:is(:hover, :focus-visible) svg {
   animation: icon-dip 260ms var(--ease-out);
 }
 @keyframes cap-drop {

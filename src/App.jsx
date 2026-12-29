@@ -99,6 +99,15 @@ const IDLE_LIMIT_MS = 60000;
 // Text is added in steps this long, well before the typist reaches the end.
 const TEXT_STEP = 200;
 
+const PAGE_TITLES = {
+  daily: "Daily test",
+  room: "Race friends",
+  stats: "Your progress",
+  owner: "Your profile",
+  profile: "Public profile",
+  race: "Race",
+};
+
 const idleRun = () => ({
   typed: "",
   presses: 0,
@@ -148,6 +157,7 @@ export default function App() {
   const cloudRaceActive = useRef(false);
   const [localGhostUnavailable, setLocalGhostUnavailable] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [stoppedIdle, setStoppedIdle] = useState(false);
   const [ownerProfile, setOwnerProfile] = useState(null);
   const ownerProfileVersion = useRef(0);
@@ -603,6 +613,11 @@ export default function App() {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [fixedTest?.key, fixedTest?.startedAt, fixedTest?.locked]);
+
+  useEffect(() => {
+    const name = PAGE_TITLES[page];
+    document.title = name ? `${name} | Keysmash` : "Keysmash typing test";
+  }, [page]);
 
   useEffect(() => {
     if (page !== "room" && roomTest) setRoomTest(null);
@@ -1195,7 +1210,9 @@ export default function App() {
                 e.target.value.length,
               );
             }}
+            onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
             onKeyDown={(e) => {
+              setCapsLock(e.getModifierState("CapsLock"));
               if (e.key === "Tab" && !e.shiftKey) {
                 e.preventDefault();
                 if (allowRestart) restartTest();
@@ -1286,6 +1303,11 @@ export default function App() {
               {allowRestart && <span className="sr-only">Tab restarts.</span>}
               <kbd>Esc</kbd> leave test
             </p>
+            {capsLock && focused && (
+              <p className="caps-note" role="status">
+                Caps Lock is on
+              </p>
+            )}
             {allowRestart && (
               <button className="button" onClick={() => restartTest()}>
                 Restart <kbd>Tab</kbd>
