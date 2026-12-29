@@ -9,14 +9,17 @@ The app includes:
 - Three lines of text that slide up as you type.
 - A 924-word list that covers every letter, with bests kept separate from the original list.
 - Weak-key practice that builds text from the letters missed most often in recent runs, and missed-word practice that drills words you mistyped on this device.
+- Slow-pair practice that times each pair of letters, such as "th" or "io", and builds text from the ones that hold you back.
+- Quotes in three lengths from public domain books, with the source shown.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.
 - Optional mechanical keyboard sounds with 22 switches and a volume control, for physical keyboards. See [sound credits](public/sound-credits.txt).
 - A 3D keyboard on larger screens whose keys move as you type, with an on/off setting, mistake flash on wrong keys, and an optional next-key hint. Between tests you can click its keys. See [model credits](public/models/CREDITS.txt).
+- Six key color sets (Forest, Ember, Rose, Ocean, Plum, Mono) that repaint the 3D keyboard, keycaps, accent, charts, and share card.
 - Key-shaped controls, a streak counter for correct letters in a row, and small animations that an Animations switch or the device setting turns off.
 - A focus view that hides the settings while a test is running.
 - Results with speed, accuracy, steadiness, a speed chart that marks your mistakes, and the keys you missed.
 - Past-run browsing with mode filters, 20 runs per page, individual run charts, and Newer/Older controls.
-- Progress in plain words: whether you are getting faster, a bar for each of your last 10 tests, and a keyboard map of the keys that trip you up.
+- Progress in plain words: whether you are getting faster, speed and accuracy charts of your last 20 tests, your best for every standard test, a keyboard map of the keys that trip you up, and a calendar of the days you practiced.
 - Optional Google and email magic-link login, session restoration, and cloud saving for standard runs.
 - Publishable profiles with performance summaries, weekly improvement, and activity charts.
 - Ghost races against personal bests or published profile records.
@@ -24,7 +27,7 @@ The app includes:
 - Casual live friend races for up to 6 people over a shareable 6-character room code, with no account needed.
 - Chart.js charts and staggered fade-ins that respect reduced-motion preferences.
 
-Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom, weak-key, missed-word, daily, and friend-race results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account, cloud, and friend-race features require Supabase configuration.
+Guest typing works without an account. Device history retains the latest 50 runs; signed-in users can browse older saved cloud runs. Custom, quote, weak-key, slow-pair, missed-word, daily, and friend-race results remain local and can be reviewed individually, but are excluded from standard trends, personal bests, public profiles, and ghost races. Account, cloud, and friend-race features require Supabase configuration.
 
 Built with **React**, **JavaScript**, **Vite**, **Chart.js**, **Three.js**, **Tailwind CSS**, and **Supabase**.
 
@@ -53,7 +56,7 @@ Vite provides the development server and builds the application into static file
 
 ### Local persistence
 
-Browser local storage holds recent runs, standard personal bests, the applied custom text and timer, and key sound, 3D keyboard and animation settings. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
+Browser local storage holds recent runs, standard personal bests, the number of tests finished each day, the applied custom text and timer, and key sound, key color, 3D keyboard and animation settings. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
 
 ### Authentication and cloud data
 
