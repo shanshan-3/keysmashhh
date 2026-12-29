@@ -1,3 +1,4 @@
+import { parseMode } from "./engine.js";
 import { formatMode } from "./history.js";
 import ProfileImprovement from "./ProfileImprovement.jsx";
 import ProfileActivity from "./ProfileActivity.jsx";
@@ -12,14 +13,15 @@ function formatTypingTime(seconds) {
   return `${total}s`;
 }
 
+// Timed tests, then word tests, then old tests that had both limits.
 function compareModes(a, b) {
-  const first = a.mode.match(/^time-(\d+)w-(\d+)s$/);
-  const second = b.mode.match(/^time-(\d+)w-(\d+)s$/);
+  const first = parseMode(a.mode);
+  const second = parseMode(b.mode);
   if (first && second)
     return (
-      Number(first[1]) - Number(second[1]) ||
-      Number(first[2]) - Number(second[2]) ||
-      a.mode.localeCompare(b.mode, "en")
+      !!(first.words && first.seconds) - !!(second.words && second.seconds) ||
+      (first.words || 0) - (second.words || 0) ||
+      (first.seconds || 0) - (second.seconds || 0)
     );
   if (first || second) return first ? -1 : 1;
   return a.mode.localeCompare(b.mode, "en");

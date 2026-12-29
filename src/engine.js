@@ -1,3 +1,4 @@
+import { DURATIONS, OLD_WORD_COUNTS, WORD_COUNTS } from "./practiceSettings.js";
 import { WORDS_V2 } from "./words.js";
 
 const WORDS_V1 =
@@ -39,10 +40,6 @@ export function scoreRun({ correctChars, keystrokes, seconds }) {
       ? 100
       : Math.round((correctChars / keystrokes) * 1000) / 10;
   return { wpm, acc };
-}
-
-export function canDelete({ cursor, pageStart }) {
-  return cursor >= pageStart;
 }
 
 export function correctCount(target, typed) {
@@ -102,7 +99,25 @@ export function consistencyFromSamples(samples) {
   );
 }
 
-export const pbKey = (n, secs) => `time-${n}w-${secs}s`;
+// What ends a test: seconds, words, or both for tests from before the split.
+export function testMode({ seconds, words }) {
+  if (seconds && words) return `time-${words}w-${seconds}s`;
+  return seconds ? `time-${seconds}s` : `words-${words}w`;
+}
+
+export function parseMode(mode) {
+  const match = /^(?:time-(?:(\d+)w-)?(\d+)s|words-(\d+)w)$/.exec(mode || "");
+  if (!match) return null;
+  const words = Number(match[1] || match[3]) || null;
+  const seconds = Number(match[2]) || null;
+  const known =
+    words && seconds
+      ? OLD_WORD_COUNTS.includes(words) && DURATIONS.includes(seconds)
+      : words
+        ? WORD_COUNTS.includes(words)
+        : DURATIONS.includes(seconds);
+  return known ? { seconds, words } : null;
+}
 
 export function rankMissed(missed, limit = 12) {
   return Object.entries(missed)
@@ -113,6 +128,7 @@ export function rankMissed(missed, limit = 12) {
 export function buildRunPayload({
   wpm,
   acc,
+  mode,
   duration,
   wordCount,
   missed,
@@ -124,7 +140,7 @@ export function buildRunPayload({
   return {
     wpm,
     acc,
-    mode: pbKey(wordCount, duration),
+    mode,
     duration_s: duration,
     word_count: wordCount,
     missed_keys: missed,

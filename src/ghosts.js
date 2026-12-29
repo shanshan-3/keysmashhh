@@ -1,24 +1,24 @@
-import { pbKey, streamWords, WORD_SET_VERSIONS } from "./engine.js";
-import { DURATIONS, WORD_COUNTS } from "./practiceSettings.js";
+import { parseMode, streamWords, WORD_SET_VERSIONS } from "./engine.js";
 
 export function prepareGhost(record) {
   if (!record) return null;
   // Records from before versions were saved used the first word list.
   const version = record.word_set_version ?? 1;
+  const limits = parseMode(record.mode);
   if (
+    !limits ||
     !WORD_SET_VERSIONS.includes(version) ||
-    !WORD_COUNTS.includes(record.word_count) ||
-    !DURATIONS.includes(record.duration_s) ||
-    record.mode !== pbKey(record.word_count, record.duration_s) ||
+    !(record.duration_s > 0) ||
     !Number.isInteger(record.seed) ||
     !Number.isFinite(record.wpm) ||
     record.wpm < 0 ||
     !Number.isFinite(record.accuracy ?? record.acc)
   )
     return null;
-  const length = streamWords(record.seed, record.word_count, version).join(
-    " ",
-  ).length;
+  // A timed test has no last word, so its ghost has no finish line.
+  const length = limits.words
+    ? streamWords(record.seed, limits.words, version).join(" ").length
+    : Infinity;
   const source = Array.isArray(record.trace)
     ? record.trace
     : Array.isArray(record.samples)
@@ -48,6 +48,7 @@ export function prepareGhost(record) {
     ...record,
     accuracy: record.accuracy ?? record.acc,
     word_set_version: version,
+    limits,
     trace: trace.length > 1 ? trace : [],
     targetLength: length,
   };

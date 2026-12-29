@@ -1,3 +1,5 @@
+import { parseMode } from "./engine.js";
+
 const HISTORY_KEY = "keysmash-history-v1";
 const PB_KEY = "keysmash-pb-v1";
 let memoryRuns = [];
@@ -6,7 +8,7 @@ let sessionOnly = false;
 
 // Practice runs stay on this device and never count as bests.
 export const isPracticeMode = (mode) =>
-  /^(custom-\d+s|weak-\d+w-\d+s)$/.test(mode || "");
+  /^(custom-\d+s|weak-(\d+w|(\d+w-)?\d+s))$/.test(mode || "");
 
 // Bests from different word lists are not comparable, so they are kept apart.
 // The first list keeps its original keys.
@@ -55,6 +57,23 @@ export function loadPbs() {
   return memoryPbs;
 }
 
+// The fastest best with the same time limit or word count from before tests
+// ended on only one of them.
+export function oldBest(pbs, { seconds, words }) {
+  return Object.entries(pbs)
+    .map(([key, pb]) => {
+      const mode = key.split("@")[0];
+      const limits = parseMode(mode);
+      return limits?.seconds &&
+        limits.words &&
+        (seconds ? limits.seconds === seconds : limits.words === words)
+        ? { ...pb, mode, duration_s: limits.seconds, word_count: limits.words }
+        : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.wpm - a.wpm || b.acc - a.acc)[0];
+}
+
 export function saveRun(run) {
   const runs = [
     run,
@@ -87,9 +106,14 @@ export function saveRun(run) {
 export function formatMode(mode) {
   if (mode?.startsWith("custom-"))
     return `Custom text, ${mode.slice(7, -1)} seconds`;
-  const match = mode?.match(/^(time|weak)-(\d+)w-(\d+)s$/);
+  const match = mode?.match(/^(time|words|weak)-(?:(\d+)w)?-?(?:(\d+)s)?$/);
   if (!match) return mode;
-  const label = `${match[2]} words, ${match[3]} seconds`;
+  const label = [
+    match[2] && `${match[2]} words`,
+    match[3] && `${match[3]} seconds`,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return match[1] === "weak" ? `Weak keys, ${label}` : label;
 }
 

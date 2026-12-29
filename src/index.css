@@ -430,15 +430,37 @@ kbd {
   margin-top: 16px;
   color: var(--muted);
 }
+/* One bar: each group is a plain segment, split by thin lines. */
 .test-settings {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 16px 24px;
-  padding-bottom: 24px;
+  align-items: center;
+  column-gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.test-settings > * + * {
+  position: relative;
+}
+.test-settings > * + *::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 10px);
+  left: -6px;
+  width: 1px;
+  height: 20px;
+  background: var(--control-line);
+  opacity: 0.5;
+}
+.race-limits {
+  padding: 0 16px;
+  font-weight: 500;
 }
 .settings-note {
-  width: 100%;
+  margin: -12px 0 24px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -489,8 +511,14 @@ kbd {
   .test-settings {
     position: relative;
   }
-  .keyboard-menu {
+  .test-settings > .keyboard-menu {
     position: static;
+  }
+  .test-settings > .keyboard-menu::before {
+    display: none;
+  }
+  .test-settings .segmented button {
+    padding-inline: 8px;
   }
   .keyboard-menu-panel {
     left: 0;
@@ -628,6 +656,15 @@ kbd {
 .words-done {
   text-align: right;
 }
+/* Scores mean nothing before the first key, so only the target shows. */
+.live-metrics > div,
+.words-done {
+  transition: opacity 160ms var(--ease);
+}
+.test-workspace:not(.is-running) :is(.live-metrics > div, .words-done) {
+  opacity: 0;
+  visibility: hidden;
+}
 
 /* Typing screen: text and keyboard */
 .test-stage {
@@ -638,14 +675,15 @@ kbd {
 }
 .typing-card {
   position: relative;
-  min-height: 260px;
   padding: 8px 0 32px;
   cursor: text;
 }
-.has-keyboard .typing-card {
-  min-height: 150px;
-}
 .typing-text {
+  /* Room for the current word's highlight, which the clip would cut off. */
+  margin-inline: -4px;
+  padding-inline: 4px;
+  height: 6em;
+  overflow: hidden;
   color: var(--text);
   font-family: var(--mono);
   font-size: 18px;
@@ -656,6 +694,12 @@ kbd {
   .typing-text {
     font-size: 24px;
   }
+}
+.typing-rail {
+  position: relative;
+}
+.is-running .typing-rail {
+  transition: transform 160ms var(--ease);
 }
 .typing-word {
   display: inline-block;
@@ -682,13 +726,6 @@ kbd {
 }
 .ghost-char {
   box-shadow: inset 0 -3px 0 currentColor;
-}
-.ghost-edge {
-  margin: 8px 0;
-  color: var(--muted);
-  font-family: var(--font);
-  font-size: var(--text-base);
-  line-height: 1.5;
 }
 .typing-input {
   position: absolute;
@@ -764,7 +801,6 @@ kbd {
     padding-top: 16px;
   }
   .has-keyboard .typing-card {
-    min-height: 0;
     padding: 0 0 16px;
   }
   .typing-keyboard {
@@ -793,8 +829,8 @@ kbd {
 }
 
 /* Results */
-.is-result .test-settings {
-  padding-bottom: 0;
+.is-result :is(.test-settings, .settings-note) {
+  margin-bottom: 0;
 }
 .results {
   padding: 32px var(--gutter) 48px;
@@ -1573,24 +1609,12 @@ thead th {
     padding-block: 16px 24px;
   }
   .test-settings {
-    gap: 12px;
-    padding-bottom: 16px;
+    column-gap: 0;
+    margin-bottom: 16px;
   }
-  .test-settings fieldset {
-    width: 100%;
-  }
-  .test-settings legend {
-    float: left;
-    width: 94px;
-    white-space: nowrap;
-    margin: 0;
-    padding: 13px 8px 0 0;
-  }
-  .keyboard-menu-panel legend {
-    float: none;
-    width: auto;
-    padding: 0;
-    margin-bottom: 6px;
+  /* The groups wrap here, so a line could end up at the start of a row. */
+  .test-settings > * + *::before {
+    display: none;
   }
   .test-settings .segmented button {
     padding: 8px 6px;
@@ -1612,7 +1636,6 @@ thead th {
     padding-top: 10px;
   }
   .typing-card {
-    min-height: 220px;
     padding-bottom: 24px;
   }
   .test-bottom,
@@ -1642,14 +1665,6 @@ thead th {
   }
   .record-sheet li {
     padding: 16px;
-  }
-}
-@media (max-width: 319px) {
-  .test-settings legend {
-    float: none;
-    width: auto;
-    padding: 0;
-    margin-bottom: 6px;
   }
 }
 

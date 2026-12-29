@@ -36,7 +36,7 @@ export default function KeyboardMenu({ view, running, onDone }) {
         triggerRef.current?.focus();
       }}
     >
-      <legend>Keyboard</legend>
+      <legend className="sr-only">Keyboard</legend>
       <div className="segmented">
         <button
           type="button"
@@ -50,7 +50,7 @@ export default function KeyboardMenu({ view, running, onDone }) {
             if (open && event.detail > 0) onDone();
           }}
         >
-          Options
+          Keyboard
         </button>
       </div>
       {/* Stays mounted while closed, because it also plays the sounds. */}

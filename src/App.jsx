@@ -1,25 +1,24 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildRunPayload,
-  canDelete,
   consistencyFromSamples,
   correctCount,
-  pbKey,
   sampleProgress,
   scoreRun,
   streamWords,
+  testMode,
   WORD_SET_VERSION,
 } from "./engine.js";
 import { ghostPosition, prepareGhost } from "./ghosts.js";
 import { pageForPath, raceRequest } from "./raceRoutes.js";
-import { bestKey, loadHistory, loadPbs, saveRun } from "./history.js";
+import {
+  bestKey,
+  formatMode,
+  loadHistory,
+  loadPbs,
+  oldBest,
+  saveRun,
+} from "./history.js";
 import { weakestKeys, weakKeyWords } from "./weakKeys.js";
 import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
@@ -27,6 +26,7 @@ import OwnerProfile from "./OwnerProfile.jsx";
 import Masthead from "./Masthead.jsx";
 import KeyboardMenu from "./KeyboardMenu.jsx";
 import TypingKeyboard from "./TypingKeyboard.jsx";
+import TypingText from "./TypingText.jsx";
 import useKeyboardView from "./useKeyboardView.js";
 import AuthDialog from "./AuthDialog.jsx";
 import RunResults from "./RunResults.jsx";
@@ -47,15 +47,19 @@ import {
 import {
   DURATIONS,
   WORD_COUNTS,
-  WORDS_PER_PAGE,
   CUSTOM_TEXT_LIMIT,
 } from "./practiceSettings.js";
+
+// Word tests have no clock to end them, so one left alone is thrown away.
+const IDLE_LIMIT_MS = 60000;
+// Text is added in steps this long, well before the typist reaches the end.
+const TEXT_STEP = 200;
 
 const idleRun = () => ({
   typed: "",
   presses: 0,
-  pageIndex: 0,
   startedAt: null,
+  lastKeyAt: null,
   now: Date.now(),
   result: null,
 });
@@ -65,9 +69,9 @@ const countMissed = (missed) =>
 export default function App() {
   const [rememberedSetup] = useState(loadCustomSetup);
   const [duration, setDuration] = useState(60);
-  const [wordCount, setWordCount] = useState(60);
+  const [wordCount, setWordCount] = useState(50);
+  const [endsOn, setEndsOn] = useState("time");
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
-  const [wordSetVersion, setWordSetVersion] = useState(WORD_SET_VERSION);
   const [textSource, setTextSource] = useState("words");
   const [customDraft, setCustomDraft] = useState(rememberedSetup.text);
   const [customText, setCustomText] = useState(rememberedSetup.text);
@@ -90,7 +94,7 @@ export default function App() {
   const cloudRaceActive = useRef(false);
   const [localGhostUnavailable, setLocalGhostUnavailable] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [caret, setCaret] = useState(null);
+  const [stoppedIdle, setStoppedIdle] = useState(false);
   const [ownerProfile, setOwnerProfile] = useState(null);
   const ownerProfileVersion = useRef(0);
   const [route, setRoute] = useState(
@@ -120,66 +124,73 @@ export default function App() {
   const custom = textSource === "custom" && page !== "race";
   const weak = textSource === "weak" && page !== "race" && !ghost;
   const practice = custom || weak;
-  const standardWords = useMemo(
-    () =>
-      weak
-        ? weakKeyWords(seed, wordCount, focusKeys)
-        : streamWords(seed, wordCount, wordSetVersion),
-    [weak, focusKeys, seed, wordCount, wordSetVersion],
-  );
-  const target = custom
-    ? customTarget(customText, run.typed.length, run.pageIndex)
-    : standardWords.join(" ");
-  const words = custom ? target.split(" ") : standardWords;
+  // A race keeps its own limits, so your settings are still there afterwards.
+  const limits = ghost
+    ? ghost.limits
+    : custom || endsOn === "time"
+      ? { seconds: custom ? customDuration : duration, words: null }
+      : { seconds: null, words: wordCount };
+  const wordSetVersion = ghost?.word_set_version ?? WORD_SET_VERSION;
+  const textSteps = limits.words ? 0 : Math.floor(run.typed.length / TEXT_STEP);
+  const words = useMemo(() => {
+    if (custom) {
+      const text = customTarget(customText, (textSteps + 4) * TEXT_STEP);
+      return text ? text.split(" ") : [];
+    }
+    // The shortest word and its space take two characters.
+    const count = limits.words ?? ((textSteps + 2) * TEXT_STEP) / 2;
+    return weak
+      ? weakKeyWords(seed, count, focusKeys)
+      : streamWords(seed, count, wordSetVersion);
+  }, [
+    custom,
+    customText,
+    textSteps,
+    limits.words,
+    weak,
+    seed,
+    focusKeys,
+    wordSetVersion,
+  ]);
+  const target = useMemo(() => words.join(" "), [words]);
   const [freshRun, setFreshRun] = useState(0);
   const [saveStatus, setSaveStatus] = useState("");
   const keyboardView = useKeyboardView();
   const inputRef = useRef(null);
-  const cardRef = useRef(null);
   const resultRef = useRef(null);
-  const pageStart =
-    run.pageIndex === 0
-      ? 0
-      : words.slice(0, run.pageIndex * WORDS_PER_PAGE).join(" ").length + 1;
-  const pageWords = (target ? words : []).slice(
-    run.pageIndex * WORDS_PER_PAGE,
-    (run.pageIndex + 1) * WORDS_PER_PAGE,
-  );
   const elapsed =
     run.startedAt === null
       ? 0
-      : Math.min(duration, (run.now - run.startedAt) / 1000);
+      : Math.min(limits.seconds ?? Infinity, (run.now - run.startedAt) / 1000);
   const live = scoreRun({
     correctChars: correctCount(target, run.typed),
     keystrokes: run.presses,
     seconds: Math.max(elapsed, 0.5),
   });
   const active = run.startedAt !== null && !run.result;
-  const standardMode = pbKey(wordCount, duration);
+  const mode = ghost?.mode ?? testMode(limits);
   const pbs = practice ? {} : loadPbs();
-  const pb = pbs[bestKey(standardMode, wordSetVersion)] || null;
-  const oldPb = (wordSetVersion > 1 && pbs[bestKey(standardMode, 1)]) || null;
-  const progress = custom
-    ? (elapsed / duration) * 100
-    : Math.min(100, (run.typed.length / target.length) * 100);
-  const completedWords =
-    run.result && run.typed.length === target.length
-      ? wordCount
-      : (run.typed.match(/ /g) || []).length;
+  const pb = pbs[bestKey(mode, wordSetVersion)] || null;
+  const oldPb = !practice && !ghost && !pb ? oldBest(pbs, limits) : null;
+  const progress = limits.words
+    ? (run.typed.length / target.length) * 100
+    : (elapsed / limits.seconds) * 100;
+  const countWords = (typed) =>
+    limits.words && typed.length === target.length
+      ? limits.words
+      : (typed.match(/ /g) || []).length;
+  const completedWords = countWords(run.typed);
 
   function updateRun(next) {
     runRef.current = next;
     setRun(next);
   }
 
-  function reset(
-    nextDuration = duration,
-    nextCount = wordCount,
-    nextSeed = ghost?.seed ?? Math.floor(Math.random() * 1e9),
+  function reset({
     nextGhost = ghost,
-  ) {
-    setDuration(nextDuration);
-    setWordCount(nextCount);
+    nextSeed = nextGhost?.seed ?? Math.floor(Math.random() * 1e9),
+    focus = true,
+  } = {}) {
     setSeed(nextSeed);
     updateRun(idleRun());
     samplesRef.current = [];
@@ -187,11 +198,10 @@ export default function App() {
     attemptsRef.current = {};
     setFocusKeys(weakestKeys(loadHistory()));
     setGhost(nextGhost);
-    setWordSetVersion(nextGhost?.word_set_version ?? WORD_SET_VERSION);
     setLocalGhostUnavailable(false);
+    setStoppedIdle(false);
     setSaveStatus("");
-    setCaret(null);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    if (focus) requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   function finish(
@@ -203,7 +213,7 @@ export default function App() {
     if (current.result || current.startedAt === null) return;
     const seconds = Math.max(
       0.001,
-      Math.min(duration, (at - current.startedAt) / 1000),
+      Math.min(limits.seconds ?? Infinity, (at - current.startedAt) / 1000),
     );
     const correctChars = correctCount(target, typed);
     const score = scoreRun({ correctChars, keystrokes: presses, seconds });
@@ -217,23 +227,23 @@ export default function App() {
       ...(custom
         ? {
             ...score,
-            mode: `custom-${duration}s`,
-            duration_s: duration,
+            mode: `custom-${limits.seconds}s`,
+            duration_s: limits.seconds,
             missed_keys: { ...missedRef.current },
             samples,
             elapsed_s: seconds,
           }
         : buildRunPayload({
             ...score,
-            duration,
-            wordCount,
+            mode: weak ? mode.replace(/^[a-z]+/, "weak") : mode,
+            duration: limits.seconds ?? Math.ceil(seconds),
+            wordCount: limits.words ?? countWords(typed),
             missed: { ...missedRef.current },
             seed,
             samples,
             elapsed: seconds,
             wordSetVersion,
           })),
-      ...(weak ? { mode: `weak-${wordCount}w-${duration}s` } : {}),
       key_attempts: { ...attemptsRef.current },
       id: crypto.randomUUID(),
       created_at: new Date(at).toISOString(),
@@ -296,8 +306,16 @@ export default function App() {
     const timer = setInterval(() => {
       const current = runRef.current;
       const at = Date.now();
-      const seconds = Math.min(duration, (at - current.startedAt) / 1000);
-      if (seconds >= duration) {
+      if (!limits.seconds && at - current.lastKeyAt >= IDLE_LIMIT_MS) {
+        reset({ focus: false });
+        setStoppedIdle(true);
+        return;
+      }
+      const seconds = Math.min(
+        limits.seconds ?? Infinity,
+        (at - current.startedAt) / 1000,
+      );
+      if (limits.seconds && seconds >= limits.seconds) {
         finish(current.typed, current.presses, at);
         return;
       }
@@ -314,35 +332,7 @@ export default function App() {
       updateRun({ ...current, now: at });
     }, 100);
     return () => clearInterval(timer);
-  }, [run.startedAt, run.result, duration, target, user?.id, typingPage]);
-
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!card || !focused || run.result || !typingPage) return;
-    function measure() {
-      const span = card.querySelector("[data-caret]");
-      if (!span) return;
-      const c = card.getBoundingClientRect();
-      const r = span.getBoundingClientRect();
-      const next = {
-        x: r.left - c.left - card.clientLeft,
-        y: r.top - c.top - card.clientTop,
-        h: r.height,
-      };
-      setCaret((previous) =>
-        previous?.x === next.x &&
-        previous?.y === next.y &&
-        previous?.h === next.h
-          ? previous
-          : next,
-      );
-    }
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(card);
-    document.fonts.ready.then(measure);
-    return () => observer.disconnect();
-  }, [run.typed, run.pageIndex, run.result, focused, page, target]);
+  }, [run.startedAt, run.result, limits.seconds, target, user?.id, typingPage]);
 
   useEffect(() => {
     if (run.result && typingPage) resultRef.current?.focus();
@@ -424,12 +414,7 @@ export default function App() {
   useEffect(() => {
     if (page !== "race") {
       if (cloudRaceActive.current) {
-        reset(
-          textSource === "custom" ? customDuration : duration,
-          wordCount,
-          Math.floor(Math.random() * 1e9),
-          null,
-        );
+        reset({ nextGhost: null });
         setRaceState({});
         cloudRaceActive.current = false;
       }
@@ -462,12 +447,7 @@ export default function App() {
             setRaceState({ route, userId: raceAccount, unavailable: true });
             return;
           }
-          reset(
-            selected.duration_s,
-            selected.word_count,
-            selected.seed,
-            selected,
-          );
+          reset({ nextGhost: selected });
           setRaceState({ route, userId: raceAccount, ready: true });
         },
         () => {
@@ -511,8 +491,8 @@ export default function App() {
     raceAccount,
     raceState.ready,
     authOpen,
-    duration,
-    wordCount,
+    limits.seconds,
+    limits.words,
     target,
   ]);
 
@@ -524,13 +504,7 @@ export default function App() {
           ? "/profile#history"
           : "/stats"
         : "/";
-    if (path === "/")
-      reset(
-        textSource === "custom" ? customDuration : duration,
-        wordCount,
-        Math.floor(Math.random() * 1e9),
-        null,
-      );
+    if (path === "/") reset({ nextGhost: null });
     window.history.pushState({}, "", path);
     setRoute(path);
     setAuthOpen(false);
@@ -546,70 +520,51 @@ export default function App() {
   function acceptText(next) {
     const current = runRef.current;
     if (current.result || authOpen || (custom && !customText)) return;
-    const nextTarget = custom
-      ? customTarget(customText, next.length, current.pageIndex)
-      : target;
-    const nextWords = custom ? nextTarget.split(" ") : words;
     const at = Date.now();
     if (
       current.startedAt !== null &&
-      at - current.startedAt >= duration * 1000
+      limits.seconds &&
+      at - current.startedAt >= limits.seconds * 1000
     ) {
       finish();
       return;
     }
-    const start =
-      current.pageIndex === 0
-        ? 0
-        : words.slice(0, current.pageIndex * WORDS_PER_PAGE).join(" ").length +
-          1;
     if (next.length < current.typed.length) {
-      if (
-        !current.typed.startsWith(next) ||
-        !canDelete({ cursor: next.length, pageStart: start })
-      )
-        return;
+      if (!current.typed.startsWith(next)) return;
       updateRun({
         ...current,
         typed: next,
         presses: current.presses + 1,
+        lastKeyAt: at,
         now: at,
       });
       return;
     }
     if (
       next.length <= current.typed.length ||
-      (!custom && next.length > target.length) ||
+      next.length > target.length ||
       !next.startsWith(current.typed)
     )
       return;
     const added = next.slice(current.typed.length);
     for (let i = 0; i < added.length; i++) {
-      const expected = nextTarget[current.typed.length + i];
+      const expected = target[current.typed.length + i];
       const key = expected === " " ? "space" : expected.toLowerCase();
       attemptsRef.current[key] = (attemptsRef.current[key] || 0) + 1;
       if (added[i] !== expected) {
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
       }
     }
-    let pageIndex = current.pageIndex;
-    while (
-      pageIndex < Math.ceil(nextWords.length / WORDS_PER_PAGE) - 1 &&
-      next.length >=
-        nextWords.slice(0, (pageIndex + 1) * WORDS_PER_PAGE).join(" ").length +
-          1
-    )
-      pageIndex++;
     const updated = {
       ...current,
       typed: next,
       presses: current.presses + added.length,
       startedAt: current.startedAt ?? at,
+      lastKeyAt: at,
       now: at,
-      pageIndex,
     };
     updateRun(updated);
-    if (!custom && next.length === target.length)
+    if (limits.words && next.length === target.length)
       finish(next, updated.presses, at);
   }
 
@@ -618,19 +573,22 @@ export default function App() {
     setCustomError(prepared.error || "");
     if (prepared.error) return;
     setCustomText(prepared.text);
-    setCustomDuration(duration);
-    setCustomSetupStatus(saveCustomSetup(prepared.text, duration));
-    reset(duration, wordCount, Math.floor(Math.random() * 1e9), null);
+    setCustomSetupStatus(saveCustomSetup(prepared.text, customDuration));
+    reset({ nextGhost: null });
   }
 
   function chooseSource(source) {
     setTextSource(source);
-    reset(
-      source === "custom" ? customDuration : duration,
-      wordCount,
-      Math.floor(Math.random() * 1e9),
-      null,
-    );
+    reset({ nextGhost: null });
+  }
+
+  function chooseLimit(amount) {
+    if (custom) {
+      setCustomDuration(amount);
+      setCustomSetupStatus(saveCustomSetup(customText, amount));
+    } else if (limits.words) setWordCount(amount);
+    else setDuration(amount);
+    reset({ nextGhost: null });
   }
 
   function practiceWeakKeys() {
@@ -643,19 +601,12 @@ export default function App() {
       reset();
       return;
     }
-    const selected = prepareGhost(
-      best && {
-        ...best,
-        mode: best.mode || standardMode,
-        duration_s: best.duration_s ?? duration,
-        word_count: best.word_count ?? wordCount,
-      },
-    );
+    const selected = prepareGhost(best);
     if (!selected) {
       setLocalGhostUnavailable(true);
       return;
     }
-    reset(selected.duration_s, selected.word_count, selected.seed, selected);
+    reset({ nextGhost: selected });
   }
 
   async function logout() {
@@ -675,18 +626,15 @@ export default function App() {
   const challengedHandle =
     publicRace && ghost?.handle ? `@${ghost.handle}` : null;
   const result = run.result;
-  const cursor = run.typed.length;
   const ghostCursor = ghost ? Math.floor(ghostPosition(ghost, elapsed)) : -1;
   const characterDelta = ghost
     ? correctCount(target, run.typed) - ghostCursor
     : 0;
-  const pageEnd = pageStart + pageWords.join(" ").length;
   const raceReady =
     page !== "race" ||
     (raceState.ready &&
       raceState.route === route &&
       raceState.userId === raceAccount);
-  let charOffset = pageStart;
 
   if (
     authLoading ||
@@ -815,94 +763,91 @@ export default function App() {
                 <div className="settings-fold">
                   <div className="settings-fold-inner">
                     <div className="test-settings">
-                      {!ghost && page !== "race" && (
-                        <fieldset>
-                          <legend>Text source</legend>
-                          <div className="segmented">
-                            {[
-                              ["words", "Words"],
-                              ["weak", "Weak keys"],
-                              ["custom", "Custom"],
-                            ].map(([source, name]) => (
-                              <button
-                                key={source}
-                                aria-pressed={textSource === source}
-                                onClick={() => chooseSource(source)}
-                              >
-                                {name}
-                              </button>
-                            ))}
-                          </div>
-                        </fieldset>
-                      )}
-                      <fieldset disabled={(active && !custom) || !!ghost}>
-                        <legend>Time limit</legend>
-                        <div className="segmented">
-                          {DURATIONS.map((d) => (
-                            <button
-                              key={d}
-                              aria-pressed={d === duration}
-                              onClick={() => {
-                                if (custom) {
-                                  setCustomDuration(d);
-                                  setCustomSetupStatus(
-                                    saveCustomSetup(customText, d),
-                                  );
-                                }
-                                reset(
-                                  d,
-                                  wordCount,
-                                  Math.floor(Math.random() * 1e9),
-                                  null,
-                                );
-                              }}
-                            >
-                              {d}
-                              <span>s</span>
-                            </button>
-                          ))}
-                        </div>
-                      </fieldset>
-                      {!custom && (
-                        <fieldset disabled={active || !!ghost}>
-                          <legend>Word count</legend>
-                          <div className="segmented">
-                            {WORD_COUNTS.map((count) => (
-                              <button
-                                key={count}
-                                aria-pressed={count === wordCount}
-                                onClick={() =>
-                                  reset(
-                                    duration,
-                                    count,
-                                    Math.floor(Math.random() * 1e9),
-                                    null,
-                                  )
-                                }
-                              >
-                                {count}
-                              </button>
-                            ))}
-                          </div>
-                        </fieldset>
+                      {ghost ? (
+                        <p className="race-limits">{formatMode(ghost.mode)}</p>
+                      ) : (
+                        <>
+                          <fieldset>
+                            <legend className="sr-only">Text</legend>
+                            <div className="segmented">
+                              {[
+                                ["words", "Standard"],
+                                ["weak", "Weak keys"],
+                                ["custom", "Custom"],
+                              ].map(([source, name]) => (
+                                <button
+                                  key={source}
+                                  aria-pressed={textSource === source}
+                                  onClick={() => chooseSource(source)}
+                                >
+                                  {name}
+                                </button>
+                              ))}
+                            </div>
+                          </fieldset>
+                          {!custom && (
+                            <fieldset>
+                              <legend className="sr-only">Test ends on</legend>
+                              <div className="segmented">
+                                {[
+                                  ["time", "Time"],
+                                  ["words", "Words"],
+                                ].map(([value, name]) => (
+                                  <button
+                                    key={value}
+                                    aria-pressed={endsOn === value}
+                                    onClick={() => {
+                                      setEndsOn(value);
+                                      reset({ nextGhost: null });
+                                    }}
+                                  >
+                                    {name}
+                                  </button>
+                                ))}
+                              </div>
+                            </fieldset>
+                          )}
+                          <fieldset>
+                            <legend className="sr-only">
+                              {limits.words ? "Word count" : "Time limit"}
+                            </legend>
+                            <div className="segmented">
+                              {(limits.words ? WORD_COUNTS : DURATIONS).map(
+                                (amount) => (
+                                  <button
+                                    key={amount}
+                                    aria-pressed={
+                                      amount ===
+                                      (limits.words ?? limits.seconds)
+                                    }
+                                    onClick={() => chooseLimit(amount)}
+                                  >
+                                    {amount}
+                                    {!limits.words && <span>s</span>}
+                                  </button>
+                                ),
+                              )}
+                            </div>
+                          </fieldset>
+                        </>
                       )}
                       <KeyboardMenu
                         view={keyboardView}
                         running={active}
                         onDone={() => inputRef.current?.focus()}
                       />
-                      {(custom || ghost || weak) && (
-                        <p className="settings-note">
-                          {custom
-                            ? "Repeats until the timer ends."
-                            : ghost
-                              ? "Race text and settings are locked."
-                              : focusKeys.length
-                                ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
-                                : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
-                        </p>
-                      )}
                     </div>
+                    {(custom || ghost || weak) && (
+                      <p className="settings-note">
+                        {custom
+                          ? "Repeats until the timer ends."
+                          : ghost
+                            ? "Race text and settings are locked."
+                            : focusKeys.length
+                              ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
+                              : "No missed keys yet. Finish a run with a few mistakes to get your focus keys."}
+                      </p>
+                    )}
                     {custom && (
                       <div className="custom-editor">
                         <label htmlFor="custom-text">Your practice text</label>
@@ -935,14 +880,20 @@ export default function App() {
                   <div className="live-strip">
                     <div className="clock">
                       <strong>
-                        {Math.max(0, Math.ceil(duration - elapsed))}
+                        {limits.seconds
+                          ? Math.max(0, Math.ceil(limits.seconds - elapsed))
+                          : completedWords}
                       </strong>
-                      <span>seconds left</span>
+                      <span>
+                        {limits.seconds
+                          ? "seconds left"
+                          : `of ${limits.words} words`}
+                      </span>
                     </div>
                     <dl className="live-metrics">
                       <div>
                         <dt>WPM</dt>
-                        <dd>{active ? live.wpm : "0"}</dd>
+                        <dd>{live.wpm}</dd>
                       </div>
                       <div>
                         <dt>Accuracy</dt>
@@ -953,8 +904,9 @@ export default function App() {
                       </div>
                     </dl>
                     <p className="words-done">
-                      {completedWords}
-                      {!custom && ` of ${wordCount}`} words
+                      {limits.seconds
+                        ? `${completedWords}${limits.words ? ` of ${limits.words}` : ""} words`
+                        : `${Math.floor(elapsed)} seconds`}
                     </p>
                   </div>
                 )}
@@ -963,77 +915,13 @@ export default function App() {
                 <div
                   className={`test-stage${keyboardView.shown ? " has-keyboard" : ""}`}
                 >
-                  <div
-                    className={`typing-card ${focused ? "is-focused" : ""}`}
-                    ref={cardRef}
-                  >
-                    <div
-                      className="typing-text"
-                      aria-label="Text to type"
-                      style={{ filter: focused ? undefined : "blur(4px)" }}
-                    >
-                      {ghost && ghostCursor < pageStart && (
-                        <p className="ghost-edge">
-                          Ghost is {pageStart - ghostCursor} characters before
-                          this page.
-                        </p>
-                      )}
-                      {pageWords.map((word, wi) => {
-                        const offset = charOffset;
-                        charOffset += word.length + 1;
-                        let characterOffset = offset;
-                        return (
-                          <span
-                            className={`typing-word ${cursor >= offset && cursor <= offset + word.length ? "current-word" : ""}`}
-                            key={offset}
-                          >
-                            {[
-                              ...word,
-                              ...(wi < pageWords.length - 1 ? [" "] : []),
-                            ].map((ch) => {
-                              const index = characterOffset;
-                              characterOffset += ch.length;
-                              const typed =
-                                run.typed.length <= index
-                                  ? undefined
-                                  : run.typed.slice(index, index + ch.length);
-                              return (
-                                <span
-                                  key={index}
-                                  data-caret={index === cursor || undefined}
-                                  className={`${typed === undefined ? "untyped" : typed === ch ? "correct" : "incorrect"} ${index === ghostCursor ? "ghost-char" : ""}`}
-                                >
-                                  {ch}
-                                </span>
-                              );
-                            })}
-                            {wi === pageWords.length - 1 &&
-                              (cursor === offset + word.length ||
-                                ghostCursor === offset + word.length) && (
-                                <span
-                                  data-caret={
-                                    cursor === offset + word.length || undefined
-                                  }
-                                  className={
-                                    ghostCursor === offset + word.length
-                                      ? "ghost-char"
-                                      : ""
-                                  }
-                                  aria-hidden="true"
-                                >
-                                  &nbsp;
-                                </span>
-                              )}
-                          </span>
-                        );
-                      })}
-                      {ghost && ghostCursor > pageEnd && (
-                        <p className="ghost-edge">
-                          Ghost is {ghostCursor - pageEnd} characters beyond
-                          this page.
-                        </p>
-                      )}
-                    </div>
+                  <div className={`typing-card ${focused ? "is-focused" : ""}`}>
+                    <TypingText
+                      words={words}
+                      typed={run.typed}
+                      ghostCursor={ghostCursor}
+                      focused={focused}
+                    />
                     <textarea
                       ref={inputRef}
                       disabled={custom && !customText}
@@ -1107,16 +995,6 @@ export default function App() {
                         </span>
                       </div>
                     )}
-                    {focused && caret && (
-                      <div
-                        className="smooth-caret"
-                        aria-hidden="true"
-                        style={{
-                          transform: `translate(${caret.x}px, ${caret.y}px)`,
-                          height: caret.h,
-                        }}
-                      />
-                    )}
                     <div
                       className="test-progress"
                       role="progressbar"
@@ -1177,8 +1055,9 @@ export default function App() {
                     ) : oldPb ? (
                       <>
                         <p className="muted">
-                          Best on the old word list:{" "}
-                          <strong>{oldPb.wpm} WPM</strong>
+                          Your best before tests changed:{" "}
+                          <strong>{oldPb.wpm} WPM</strong> (
+                          {formatMode(oldPb.mode)})
                         </p>
                         <button
                           className="text-button"
@@ -1193,6 +1072,12 @@ export default function App() {
                       </p>
                     )}
                   </div>
+                  {stoppedIdle && (
+                    <p role="status">
+                      The test stopped after a minute without typing. Nothing
+                      was saved.
+                    </p>
+                  )}
                   {localGhostUnavailable && (
                     <p role="status">
                       Ghost unavailable. This record cannot be raced.

@@ -4,7 +4,8 @@ KEYSMASH is a browser typing app for practicing speed and accuracy through timed
 
 The app includes:
 
-- Timed tests with 15, 30, 60, and 120-second options.
+- Timed tests of 15, 30, 60, or 120 seconds that always run to the end of the clock, and word tests of 25, 50, or 100 words. Bests from older tests that had both limits are kept and can still be raced.
+- Three lines of text that slide up as you type.
 - A 924-word list that covers every letter, with bests kept separate from the original list.
 - Weak-key practice that builds text from the letters missed most often in recent runs.
 - Custom practice text up to 2,000 characters, with remembered applied text and timer settings when browser storage is available.

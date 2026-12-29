@@ -1,3 +1,4 @@
+import { parseMode } from "./engine.js";
 import { handleError, normalizeHandle } from "./profiles.js";
 
 export function pageForPath(path) {
@@ -25,8 +26,7 @@ export function raceRequest(path) {
       : parts.length === 5 &&
         parts[1] === "u" &&
         parts[3] === "race" &&
-        !handleError(handle, true)) &&
-    /^time-(25|50|60|100)w-(15|30|60|120)s$/.test(mode);
+        !handleError(handle, true)) && !!parseMode(mode);
   return { owner, handle, mode, valid };
 }
 

@@ -1,8 +1,4 @@
-import {
-  CUSTOM_TEXT_LIMIT,
-  DURATIONS,
-  WORDS_PER_PAGE,
-} from "./practiceSettings.js";
+import { CUSTOM_TEXT_LIMIT, DURATIONS } from "./practiceSettings.js";
 
 const CUSTOM_SETUP_KEY = "keysmash-custom-setup-v1";
 const STORAGE_WARNING =
@@ -55,18 +51,10 @@ export function prepareCustomText(draft) {
   return { text };
 }
 
-export function customTarget(
-  text,
-  minimumLength,
-  pageIndex = 0,
-  pageSize = WORDS_PER_PAGE,
-) {
+export function customTarget(text, minimumLength) {
   if (!text) return "";
   const period = `${text} `;
-  const wordsPerCopy = text.split(" ").length;
-  const copies = Math.max(
-    Math.ceil((minimumLength + 1) / period.length),
-    Math.ceil(((pageIndex + 2) * pageSize) / wordsPerCopy),
-  );
-  return period.repeat(copies).trimEnd();
+  return period
+    .repeat(Math.ceil((minimumLength + 1) / period.length))
+    .trimEnd();
 }
