@@ -25,6 +25,10 @@ export default function RaceTrack({ racers, compact = false }) {
     .filter(Boolean)
     .slice(0, compact ? 2 : MAX_LANES);
   if (!lanes.length) return null;
+  const [first, second] = lanes
+    .map((racer) => clampProgress(racer.progress))
+    .sort((a, b) => b - a);
+  const lead = first > second ? first : null;
 
   return (
     <div
@@ -54,7 +58,13 @@ export default function RaceTrack({ racers, compact = false }) {
                     className="race-mover"
                     style={{ "--progress": progress }}
                   >
-                    <span className="race-marker" />
+                    <span
+                      className={
+                        progress === lead
+                          ? "race-marker is-leading"
+                          : "race-marker"
+                      }
+                    />
                   </span>
                 </span>
               </span>

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from "react";
+import { reducedMotion } from "./motion.js";
 
 const DURATION_MS = 600;
 
@@ -6,7 +7,7 @@ const DURATION_MS = 600;
 export default function CountUp({ value }) {
   const [shown, setShown] = useState(value);
   useLayoutEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (reducedMotion.matches) {
       setShown(value);
       return;
     }

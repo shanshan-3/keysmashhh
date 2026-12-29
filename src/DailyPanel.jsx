@@ -41,7 +41,11 @@ export default function DailyPanel({
       </div>
       <div className="daily-week">
         <Keycaps
-          items={week.items}
+          items={
+            result && outcome?.recorded
+              ? week.items.map((item) => ({ ...item, press: item.current }))
+              : week.items
+          }
           className="daily-week-caps"
           label={`Last 7 days, ${week.summary}`}
         />

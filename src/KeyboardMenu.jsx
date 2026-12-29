@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import KeySounds from "./KeySounds.jsx";
+import AnimationsSwitch from "./AnimationsSwitch.jsx";
 import Switch from "./Switch.jsx";
 
 export default function KeyboardMenu({ view, running, onDone }) {
@@ -70,6 +71,7 @@ export default function KeyboardMenu({ view, running, onDone }) {
             onChange={view.toggleHint}
           />
         )}
+        <AnimationsSwitch />
       </div>
     </fieldset>
   );

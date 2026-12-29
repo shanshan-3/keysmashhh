@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ghostOutcome, ghostPace } from "./ghosts.js";
 
 import CountUp from "./CountUp.jsx";
+import KeycapBurst from "./KeycapBurst.jsx";
 import PaceChart from "./PaceChart.jsx";
 import MissedWords from "./MissedWords.jsx";
 import MissedKeysChart from "./MissedKeysChart.jsx";
@@ -13,6 +14,8 @@ export default function RunResults({
   ghost,
   challengedHandle,
   pb,
+  streak = 0,
+  celebrate = false,
   saveStatus,
   shareTitle,
   onRestart,
@@ -61,6 +64,7 @@ export default function RunResults({
           <strong>
             <CountUp value={result.wpm} />
           </strong>
+          {celebrate && <KeycapBurst key={result.id} />}
         </div>
         <div>
           <span className="metric-label">Accuracy</span>
@@ -116,6 +120,14 @@ export default function RunResults({
           <dt>Time</dt>
           <dd>{Number(result.elapsed_s.toFixed(1))} seconds</dd>
         </div>
+        {streak > 0 && (
+          <div>
+            <dt>Longest streak</dt>
+            <dd>
+              {streak} {streak === 1 ? "letter" : "letters"}
+            </dd>
+          </div>
+        )}
       </dl>
       <MissedWords words={result.missed_words} onPractice={onMissedWords} />
       <MissedKeysChart missed={result.missed_keys} />

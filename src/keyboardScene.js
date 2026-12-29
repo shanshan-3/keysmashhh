@@ -5,12 +5,15 @@ import {
   Group,
   OrthographicCamera,
   PMREMGenerator,
+  Raycaster,
   Scene,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { reducedMotion } from "./motion.js";
 
 const MODEL_URL = "/models/keyboard.glb";
 const PRESS_DEPTH = 3;
@@ -105,7 +108,7 @@ export async function createKeyboardScene(container, signal) {
   });
   const viewSize = view.getSize(new Vector3()).multiplyScalar(1.01);
   const viewCenter = view.getCenter(new Vector3());
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const raycaster = new Raycaster();
   let frame = 0;
   let last = 0;
   let disposed = false;
@@ -142,7 +145,7 @@ export async function createKeyboardScene(container, signal) {
     last = now;
     let moving = false;
     for (const key of keys.values()) {
-      const goal = key.down && !motion.matches ? 1 : 0;
+      const goal = key.down && !reducedMotion.matches ? 1 : 0;
       if (key.depth === goal) continue;
       key.depth =
         goal > key.depth
@@ -186,6 +189,21 @@ export async function createKeyboardScene(container, signal) {
       key.down = down;
       applyMaterial(key);
       request();
+    },
+    // The key under a point on the page, or null.
+    keyAt(clientX, clientY) {
+      const box = renderer.domElement.getBoundingClientRect();
+      raycaster.setFromCamera(
+        new Vector2(
+          ((clientX - box.left) / box.width) * 2 - 1,
+          1 - ((clientY - box.top) / box.height) * 2,
+        ),
+        camera,
+      );
+      const nodes = [...keys.values()].map((key) => key.node);
+      let node = raycaster.intersectObjects(nodes, true)[0]?.object;
+      while (node && !keys.has(node.name)) node = node.parent;
+      return node?.name ?? null;
     },
     setHint(codes) {
       if (disposed) return;

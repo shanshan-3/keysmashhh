@@ -41,6 +41,8 @@ export default function KeySounds() {
       if (held.delete(event.code)) play(event.code, "up");
     }
     const clear = () => held.clear();
+    const onClicked = ({ detail }) => play(detail.code, detail.phase);
+    window.addEventListener("keysmash:key", onClicked);
     window.addEventListener("keydown", onDown, true);
     window.addEventListener("keyup", onUp, true);
     window.addEventListener("blur", clear);
@@ -48,6 +50,7 @@ export default function KeySounds() {
       window.removeEventListener("keydown", onDown, true);
       window.removeEventListener("keyup", onUp, true);
       window.removeEventListener("blur", clear);
+      window.removeEventListener("keysmash:key", onClicked);
       keyboardRef.current = null;
       keyboard.destroy().catch(() => {});
     };

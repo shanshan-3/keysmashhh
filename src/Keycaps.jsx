@@ -32,6 +32,7 @@ export default function Keycaps({
             className="keycap"
             data-tone={capTone}
             data-current={cap.current ? "true" : undefined}
+            data-press={cap.press || undefined}
           >
             <span aria-hidden="true">{cap.text}</span>
             {cap.label && <span className="sr-only">{cap.label}</span>}

@@ -64,6 +64,8 @@ import TestSettings, {
   formatPhoneSettingsSummary,
 } from "./TestSettings.jsx";
 import OptionsDialog from "./OptionsDialog.jsx";
+import Combo from "./Combo.jsx";
+import { playMotion } from "./motion.js";
 import useKeyboardView from "./useKeyboardView.js";
 import usePhoneLayout, { PHONE_MEDIA_QUERY } from "./usePhoneLayout.js";
 import useVirtualKeyboard from "./useVirtualKeyboard.js";
@@ -104,6 +106,10 @@ const idleRun = () => ({
   lastKeyAt: null,
   now: Date.now(),
   result: null,
+  // Correct letters in a row, and how far the text has been typed so far.
+  combo: 0,
+  bestCombo: 0,
+  reach: 0,
 });
 const countMissed = (missed) =>
   Object.values(missed).reduce((sum, count) => sum + count, 0);
@@ -386,6 +392,11 @@ export default function App() {
     setLocalGhostUnavailable(false);
     setStoppedIdle(false);
     setSaveStatus("");
+    playMotion(
+      document.querySelector(".typing-text"),
+      [{ opacity: 0, transform: "translateY(4px)" }, {}],
+      { duration: 140, easing: "ease-out" },
+    );
     if (syncFocus) inputRef.current?.focus();
     else if (focus) requestAnimationFrame(() => inputRef.current?.focus());
   }
@@ -906,11 +917,17 @@ export default function App() {
     const added = next.slice(current.typed.length);
     const pressed = lastPressedRef.current;
     lastPressedRef.current = null;
+    let { combo, bestCombo, reach } = current;
     for (let i = 0; i < added.length; i++) {
       const pos = current.typed.length + i;
       const expected = target[pos];
       const key = expected === " " ? "space" : expected.toLowerCase();
       attemptsRef.current[key] = (attemptsRef.current[key] || 0) + 1;
+      // Typing a deleted letter again does not add to the streak.
+      if (added[i] !== expected) combo = 0;
+      else if (pos >= reach) combo += 1;
+      bestCombo = Math.max(bestCombo, combo);
+      reach = Math.max(reach, pos + 1);
       if (added[i] !== expected) {
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
         if (expected !== " ") {
@@ -940,6 +957,9 @@ export default function App() {
       startedAt: current.startedAt ?? at,
       lastKeyAt: at,
       now: at,
+      combo,
+      bestCombo,
+      reach,
     };
     updateRun(updated);
     if (limits.words && next.length === target.length)
@@ -1095,13 +1115,19 @@ export default function App() {
     };
   }, [keyboardOpen]);
 
+  const secondsLeft = Math.max(0, Math.ceil(limits.seconds - elapsed));
+  const lastSeconds =
+    limits.seconds && active && secondsLeft > 0 && secondsLeft <= 5
+      ? secondsLeft
+      : null;
   const liveStrip = (
     <div className="live-strip">
       <div className="clock">
-        <strong>
-          {limits.seconds
-            ? Math.max(0, Math.ceil(limits.seconds - elapsed))
-            : completedWords}
+        <strong
+          key={lastSeconds ?? "clock"}
+          className={lastSeconds ? "clock-tick" : undefined}
+        >
+          {limits.seconds ? secondsLeft : completedWords}
         </strong>
         <span>
           {limits.seconds ? "seconds left" : `of ${limits.words} words`}
@@ -1120,6 +1146,7 @@ export default function App() {
           </dd>
         </div>
       </dl>
+      {!isPhone && active && <Combo value={run.combo} />}
       {isPhone && allowRestart ? (
         <button
           type="button"
@@ -1666,6 +1693,12 @@ export default function App() {
                   ghost={ghost}
                   challengedHandle={challengedHandle}
                   pb={pb}
+                  streak={run.bestCombo}
+                  celebrate={
+                    Boolean(result.isBest) ||
+                    Boolean(ghost && result.wpm > ghost.wpm) ||
+                    (page === "daily" && Boolean(dailyOutcome?.recorded))
+                  }
                   saveStatus={saveStatus}
                   shareTitle={
                     page === "daily" ? dailyTitle(dailyDate) : undefined

@@ -11,6 +11,7 @@ import {
 } from "chart.js";
 import { chartColor } from "./chartTheme.js";
 import useColorScheme from "./useColorScheme.js";
+import { reducedMotion } from "./motion.js";
 
 Chart.register(
   LineController,
@@ -55,7 +56,7 @@ export default function LineChart({
   current.current = { data, scales, tooltip };
 
   useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = reducedMotion;
     const font = { family: "Geist, sans-serif", size: 12 };
     const chart = new Chart(canvas.current, {
       type: "line",
@@ -150,9 +151,7 @@ export default function LineChart({
     supplied.current = signature;
     chart.data = data;
     chart.options.scales = scales;
-    chart.options.animation = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches
+    chart.options.animation = reducedMotion.matches
       ? false
       : { duration: 250, easing: "easeOutQuart" };
     chart.update();

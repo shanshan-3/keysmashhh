@@ -27,7 +27,11 @@
   --danger: #c9001a;
   --bar: rgb(245 245 247 / 0.8);
   --shadow: 0 8px 30px rgb(0 0 0 / 0.12);
-  --thumb-shadow: 0 1px 3px rgb(0 0 0 / 0.16);
+  --thumb-shadow: 0 2px 0 #c9c9d1;
+  /* Controls are keys: a side edge that disappears when pressed. */
+  --fill-side: #cbcbd3;
+  --accent-side: #2f4a2b;
+  --key-depth: 3px;
 
   --font: "Geist", -apple-system, "Segoe UI", sans-serif;
   --mono: "Geist Mono", ui-monospace, monospace;
@@ -44,6 +48,12 @@
   --gutter: 32px;
   --card: 24px;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --press: 40ms;
+  --quick: 120ms;
+  --base: 200ms;
+  --slow: 420ms;
 
   color-scheme: light dark;
   font-family: var(--font);
@@ -71,7 +81,9 @@
     --danger: #ff7a70;
     --bar: rgb(0 0 0 / 0.72);
     --shadow: 0 8px 30px rgb(0 0 0 / 0.6);
-    --thumb-shadow: none;
+    --thumb-shadow: 0 2px 0 #444448;
+    --fill-side: #161617;
+    --accent-side: #304a2c;
   }
 }
 
@@ -294,8 +306,9 @@ nav button:hover {
   min-width: 44px;
   padding: 8px 20px;
   border: 0;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius);
   background: var(--fill);
+  box-shadow: 0 var(--key-depth) 0 var(--side, var(--fill-side));
   color: var(--text);
   font-weight: 500;
 }
@@ -303,6 +316,7 @@ nav button:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--fill));
 }
 .button.primary {
+  --side: var(--accent-side);
   background: var(--accent-fill);
   color: var(--on-accent);
 }
@@ -311,6 +325,18 @@ nav button:hover {
 }
 .button:disabled {
   opacity: 0.45;
+  box-shadow: none;
+}
+.button {
+  transition:
+    background-color 150ms var(--ease),
+    transform var(--quick) var(--spring),
+    box-shadow var(--quick) var(--spring);
+}
+.button:active:not(:disabled) {
+  transform: translateY(var(--key-depth));
+  box-shadow: 0 0 0 var(--side, var(--fill-side));
+  transition-duration: 150ms, var(--press), var(--press);
 }
 .text-button {
   min-height: 44px;
@@ -334,7 +360,6 @@ nav button:hover {
   font-weight: 600;
 }
 nav button,
-.button,
 .text-button,
 .segmented button,
 .mobile-menu-toggle {
@@ -343,9 +368,7 @@ nav button,
     color 150ms var(--ease),
     transform 150ms var(--ease);
 }
-:is(nav button, .button, .text-button, .segmented button):active:not(
-    :disabled
-  ) {
+:is(nav button, .text-button, .segmented button):active:not(:disabled) {
   transform: scale(0.97);
 }
 fieldset {
@@ -419,9 +442,11 @@ input::placeholder {
   opacity: 1;
 }
 kbd {
-  padding: 2px 7px;
+  display: inline-block;
+  padding: 1px 7px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: 0 2px 0 color-mix(in srgb, currentColor 26%, transparent);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -499,6 +524,7 @@ kbd {
   position: relative;
 }
 .keyboard-menu-panel {
+  transform-origin: top right;
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
@@ -679,6 +705,31 @@ kbd {
   visibility: hidden;
 }
 
+/* The streak shares the last column with the word count. */
+.combo {
+  display: none;
+  white-space: nowrap;
+}
+.combo span,
+.combo strong {
+  display: inline-block;
+}
+.combo strong {
+  color: var(--accent);
+  font-size: var(--text-xl);
+  line-height: 1.1;
+}
+@media (min-width: 900px) {
+  .combo {
+    display: block;
+  }
+  .combo,
+  .words-done {
+    grid-row: 1;
+    grid-column: 4;
+  }
+}
+
 /* Typing screen: text and keyboard */
 .test-stage {
   display: flex;
@@ -721,6 +772,11 @@ kbd {
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* Each letter moves once, when it is typed. */
+:is(.correct, .incorrect):not([data-caret]) {
+  display: inline-block;
+  white-space: pre;
 }
 .untyped {
   color: var(--muted);
@@ -1798,15 +1854,15 @@ thead th {
 }
 .room-countdown {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   font-weight: 500;
 }
 .room-countdown strong {
-  color: var(--accent);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  line-height: 1;
+  font-size: 19px;
+}
+.room-countdown strong > span {
+  display: inline-block;
 }
 .room-race-label {
   font-weight: 600;
@@ -2797,10 +2853,224 @@ thead th {
   ) {
   animation: section-enter 250ms ease-out backwards;
 }
+/* Results arrive one after another. */
+.app-main .results > :nth-child(n + 3) {
+  animation-delay: 40ms;
+}
+.app-main .results > :nth-child(n + 4) {
+  animation-delay: 80ms;
+}
+.app-main .results > :nth-child(n + 5) {
+  animation-delay: 120ms;
+}
+.app-main .results > :nth-child(n + 6) {
+  animation-delay: 160ms;
+}
+@keyframes menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
 .account-menu-items,
-.mobile-nav-panel,
+.mobile-nav-panel {
+  transform-origin: top right;
+  animation: menu-enter 180ms var(--ease-out);
+}
+@keyframes board-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
 .typing-keyboard-view canvas {
-  animation: panel-enter 200ms ease-out;
+  animation: board-enter 360ms var(--ease-out);
+}
+.typing-keyboard-view[data-playable] {
+  cursor: pointer;
+}
+@keyframes letter-right {
+  from {
+    transform: translateY(0.08em);
+  }
+}
+@keyframes letter-wrong {
+  30% {
+    transform: translateX(-0.06em);
+  }
+  70% {
+    transform: translateX(0.06em);
+  }
+}
+.correct {
+  animation: letter-right 80ms ease-out;
+}
+.incorrect {
+  animation: letter-wrong 120ms ease-out;
+}
+@keyframes tick {
+  from {
+    transform: scale(1.14);
+  }
+}
+@keyframes milestone {
+  from {
+    transform: scale(1.45) rotate(-5deg);
+  }
+}
+@keyframes combo-break {
+  15%,
+  45% {
+    transform: translateX(-4px) rotate(-2deg);
+  }
+  30%,
+  60% {
+    transform: translateX(4px) rotate(2deg);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.clock-tick {
+  display: inline-block;
+  transform-origin: left bottom;
+  animation: tick 160ms ease-out;
+}
+.combo strong {
+  animation: tick var(--quick) ease-out;
+}
+.combo-milestone {
+  transform-origin: left bottom;
+  animation: milestone var(--slow) var(--spring);
+}
+.combo.is-broken {
+  opacity: 0;
+  animation: combo-break 320ms ease-out backwards;
+}
+.combo.is-broken * {
+  animation: none;
+}
+@keyframes icon-dip {
+  40% {
+    transform: translateY(3px) scale(0.96);
+  }
+}
+.wordmark:is(:hover, :focus-visible) img {
+  animation: icon-dip 260ms var(--ease-out);
+}
+@keyframes cap-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes cap-press {
+  40%,
+  55% {
+    transform: translateY(4px);
+    box-shadow: none;
+  }
+}
+@keyframes cap-done {
+  from,
+  40% {
+    background: var(--key-cream);
+    color: var(--key-cream-text);
+    box-shadow: 0 4px 0 var(--key-cream-side);
+    transform: none;
+  }
+  60% {
+    transform: translateY(4px);
+    box-shadow: none;
+  }
+}
+.room-code-block .keycap {
+  animation: cap-drop 260ms var(--spring) backwards;
+}
+.room-code-block .keycap:nth-of-type(n + 3) {
+  animation-delay: 40ms;
+}
+.room-code-block .keycap:nth-of-type(n + 4) {
+  animation-delay: 80ms;
+}
+.room-code-block .keycap:nth-of-type(n + 5) {
+  animation-delay: 120ms;
+}
+.room-code-block .keycap:nth-of-type(n + 6) {
+  animation-delay: 160ms;
+}
+.room-code-block .keycap:nth-of-type(n + 7) {
+  animation-delay: 200ms;
+}
+.daily-week .keycap[data-press] {
+  animation: cap-done 620ms 200ms ease-out backwards;
+}
+@keyframes member-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.room-member {
+  animation: member-enter 240ms var(--ease-out) backwards;
+}
+.room-countdown strong > span {
+  animation: tick var(--base) var(--ease-out);
+}
+@keyframes hop {
+  45% {
+    transform: translateY(-6px);
+  }
+}
+.race-marker.is-leading {
+  animation: hop 260ms ease-out;
+}
+/* Loose keycaps for a new best or a win. */
+.keycap-burst {
+  position: absolute;
+  z-index: 2;
+  left: 90px;
+  top: 50%;
+  pointer-events: none;
+}
+:is(.result-hero > div, .page-heading > div):has(> .keycap-burst) {
+  position: relative;
+}
+.keycap-burst i {
+  position: absolute;
+  border-radius: 4px;
+  background: var(--key-cream);
+  box-shadow: 0 3px 0 var(--key-cream-side);
+  opacity: 0;
+  animation: burst 1000ms linear;
+}
+.keycap-burst i[data-tone="green"] {
+  background: var(--key-green);
+  box-shadow: 0 3px 0 var(--key-green-side);
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  8% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.6), var(--up))
+      rotate(calc(var(--tilt) * 0.4));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), 120px) rotate(var(--tilt));
+  }
 }
 /* These also fade or slide out when they close. */
 .keyboard-menu-panel,
@@ -2829,7 +3099,7 @@ thead th {
 @starting-style {
   .keyboard-menu-panel:not([hidden]) {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateY(-4px) scale(0.96);
   }
   .auth-dialog[open],
   .auth-dialog[open]::backdrop,
@@ -2854,14 +3124,10 @@ thead th {
     transform: scaleX(0);
   }
 }
-@keyframes pop {
+@keyframes stamp {
   from {
     opacity: 0;
-    transform: scale(0.8);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.06);
+    transform: scale(1.5) rotate(-4deg);
   }
 }
 .speed-bars i {
@@ -2873,7 +3139,7 @@ thead th {
   animation: grow-right 450ms var(--ease) backwards;
 }
 .app-main .results .best-stamp {
-  animation: pop 420ms 250ms ease-out backwards;
+  animation: stamp var(--slow) 220ms var(--spring) backwards;
 }
 /* The selected part slides to its new place. Browsers without anchor
    positioning keep the plain highlight. */
@@ -2899,16 +3165,46 @@ thead th {
     background: var(--thumb);
     box-shadow: var(--thumb-shadow);
     transition:
-      top 240ms var(--ease),
-      right 240ms var(--ease),
-      bottom 240ms var(--ease),
-      left 240ms var(--ease);
+      top 220ms var(--ease-out),
+      right 220ms var(--ease-out),
+      bottom 220ms var(--ease-out),
+      left 220ms var(--ease-out);
   }
   .segmented:not(.segmented-multi) button[aria-pressed="true"],
   .stats-tabs button[aria-selected="true"] {
     anchor-name: --thumb;
     background: transparent;
     box-shadow: none;
+  }
+}
+/* The current page is marked by a key that slides along the menu. */
+.desktop-navigation > button[aria-current="page"] {
+  background: var(--fill);
+}
+@supports (anchor-scope: --page) and (left: anchor(left)) {
+  .desktop-navigation {
+    position: relative;
+    isolation: isolate;
+    anchor-scope: --page;
+  }
+  .desktop-navigation:has(> button[aria-current="page"])::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --page;
+    top: calc(anchor(top) + 5px);
+    right: anchor(right);
+    bottom: calc(anchor(bottom) + 5px);
+    left: anchor(left);
+    border-radius: var(--radius);
+    background: var(--fill);
+    transition:
+      left 260ms var(--ease-out),
+      right 260ms var(--ease-out);
+  }
+  .desktop-navigation > button[aria-current="page"] {
+    anchor-name: --page;
+    background: transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2920,4 +3216,14 @@ thead th {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+/* The same, for the Animations switch. */
+[data-motion="off"],
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after,
+[data-motion="off"] *::backdrop {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
 }

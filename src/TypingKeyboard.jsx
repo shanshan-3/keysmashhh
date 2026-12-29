@@ -5,6 +5,7 @@ function TypingKeyboard({ ref, active }) {
   const containerRef = useRef(null);
   const sceneRef = useRef(null);
   const pendingHintRef = useRef([]);
+  const clickedRef = useRef(null);
   const [status, setStatus] = useState("loading");
 
   useImperativeHandle(
@@ -99,6 +100,20 @@ function TypingKeyboard({ ref, active }) {
     };
   }, [active, status]);
 
+  function pressClicked(code, down) {
+    clickedRef.current = down ? code : null;
+    sceneRef.current?.setKey(code, down);
+    // Key sounds listen for this, because a click is not a key press.
+    window.dispatchEvent(
+      new CustomEvent("keysmash:key", {
+        detail: { code, phase: down ? "down" : "up" },
+      }),
+    );
+  }
+  function releaseClicked() {
+    if (clickedRef.current) pressClicked(clickedRef.current, false);
+  }
+
   if (status === "failed")
     return (
       <p className="typing-keyboard-error" role="status">
@@ -109,10 +124,20 @@ function TypingKeyboard({ ref, active }) {
     <div className="typing-keyboard">
       <div
         className="typing-keyboard-view"
+        data-playable={(status === "ready" && !active) || undefined}
         ref={containerRef}
         aria-hidden="true"
         // Clicking the picture must not take focus from the typing box.
         onMouseDown={(event) => event.preventDefault()}
+        // Between tests the keys can be pressed for fun. Nothing is typed.
+        onPointerDown={(event) => {
+          if (active || event.button !== 0) return;
+          const code = sceneRef.current?.keyAt(event.clientX, event.clientY);
+          if (code) pressClicked(code, true);
+        }}
+        onPointerUp={releaseClicked}
+        onPointerLeave={releaseClicked}
+        onPointerCancel={releaseClicked}
       />
     </div>
   );

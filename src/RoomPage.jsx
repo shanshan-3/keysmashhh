@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import KeycapBurst from "./KeycapBurst.jsx";
 import Keycaps from "./Keycaps.jsx";
+import { playMotion } from "./motion.js";
 import KeyboardMenu from "./KeyboardMenu.jsx";
 import RaceTrack from "./RaceTrack.jsx";
 import ShareCard from "./ShareCard.jsx";
@@ -194,6 +196,15 @@ export default function RoomPage({
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
         setCopyStatus("Invite link copied.");
+        document
+          .querySelectorAll(".room-page .keycap")
+          .forEach((cap, index) =>
+            playMotion(
+              cap,
+              [{}, { transform: "translateY(4px)", boxShadow: "none" }, {}],
+              { duration: 220, delay: index * 45, easing: "ease-out" },
+            ),
+          );
         return;
       }
       setCopyStatus(`Share this link: ${url}`);
@@ -480,7 +491,9 @@ export default function RoomPage({
                     aria-live="assertive"
                   >
                     <span>Starting in</span>
-                    <strong>{room.countdown}</strong>
+                    <strong className="keycap" data-tone="green">
+                      <span key={room.countdown}>{room.countdown}</span>
+                    </strong>
                   </p>
                 ) : (
                   <p className="room-race-label" role="status">
@@ -631,6 +644,9 @@ export default function RoomPage({
         <div className="page-heading">
           <div>
             <h1 tabIndex={-1}>{headingText}</h1>
+            {selfRow?.place === 1 && room.race.ended && (
+              <KeycapBurst key={room.race.raceId} />
+            )}
             <p className="muted room-subtitle">
               {formatMode(`room-${room.race.words}w`)}
             </p>
