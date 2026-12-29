@@ -760,6 +760,13 @@ export function createRoomController({
   function handleStatus(status) {
     if (destroyed || phase === "full") return;
     if (status === "connected") {
+      // The connection can recover by itself after a drop, so join again as new.
+      if (phase === "disconnected") {
+        membersMap.clear();
+        trackedOnce = false;
+        hasJoinedRoom = false;
+        phase = "connecting";
+      }
       error = "";
       if (!trackedOnce) {
         selfJoinedAt = now();

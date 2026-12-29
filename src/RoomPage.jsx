@@ -557,7 +557,8 @@ export default function RoomPage({
         <section className="state-panel room-state-panel" role="alert">
           <h2>Connection lost.</h2>
           <p>
-            Check your connection and try reconnecting to room {routeRoom.code}.
+            Check your internet. You will rejoin room {routeRoom.code} when it
+            is back.
           </p>
           <div className="room-actions">
             <button
