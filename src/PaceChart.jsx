@@ -111,7 +111,7 @@ export default function PaceChart({
         const then = nearest(other, x)?.y;
         const missed = mistakes.find((mistake) => mistake.x === x)?.count;
         return [
-          Number.isFinite(now) && `${now} words a minute`,
+          Number.isFinite(now) && `${now} words per minute`,
           Number.isFinite(then) && `${comparisonLabel} ${then}`,
           missed && plural(missed),
         ].filter(Boolean);
@@ -155,7 +155,7 @@ export default function PaceChart({
         scales={scales}
         tooltip={tooltip}
         height={isPhone ? 200 : 260}
-        label={`Speed during the test, in words a minute. ${paceStory(net)} Every second is listed below.`}
+        label={`Speed during the test, in words per minute. ${paceStory(net)} Every second is listed below.`}
       />
       <details className="sample-details">
         <summary>See every second</summary>
@@ -169,7 +169,7 @@ export default function PaceChart({
             <thead>
               <tr>
                 <th scope="col">Second</th>
-                <th scope="col">Words a minute</th>
+                <th scope="col">Words per minute</th>
                 {mistakes.length > 0 && <th scope="col">Mistakes</th>}
                 {others.length > 0 && <th scope="col">{comparisonLabel}</th>}
               </tr>

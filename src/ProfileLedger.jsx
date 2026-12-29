@@ -52,11 +52,11 @@ export default function ProfileLedger({ profile, children, onRace }) {
               <dd>{profile.run_count}</dd>
             </div>
             <div>
-              <dt>Usual words a minute</dt>
+              <dt>Usual words per minute</dt>
               <dd>{profile.average_wpm ?? "N/A"}</dd>
             </div>
             <div>
-              <dt>Keys right</dt>
+              <dt>Accuracy</dt>
               <dd>
                 {profile.average_accuracy == null
                   ? "N/A"
@@ -83,7 +83,7 @@ export default function ProfileLedger({ profile, children, onRace }) {
           aria-labelledby="profile-records-title"
         >
           <div className="section-heading">
-            <h2 id="profile-records-title">Personal records.</h2>
+            <h2 id="profile-records-title">Personal bests</h2>
           </div>
           <ol className="record-sheet">
             {featured.map((record, index) => (
@@ -100,7 +100,7 @@ export default function ProfileLedger({ profile, children, onRace }) {
                 </div>
                 <strong className="record-wpm">
                   {record.wpm}
-                  <small> words a minute</small>
+                  <small> words per minute</small>
                 </strong>
                 <span className="record-accuracy">
                   {record.accuracy}% accuracy
@@ -122,14 +122,14 @@ export default function ProfileLedger({ profile, children, onRace }) {
             <div
               className="table-scroll"
               role="region"
-              aria-label="All personal records"
+              aria-label="All personal bests"
               tabIndex={0}
             >
               <table>
                 <thead>
                   <tr>
                     <th scope="col">Test type</th>
-                    <th scope="col">Best words a minute</th>
+                    <th scope="col">Best words per minute</th>
                     <th scope="col">Accuracy</th>
                     <th scope="col">Tests</th>
                     {onRace && <th scope="col">Race</th>}

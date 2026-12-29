@@ -75,7 +75,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
     const nextHandle = normalizeHandle(handle);
     if (nextHandle === profile.handle) {
       setError("");
-      setMessage("Your handle is unchanged.");
+      setMessage("Your username is the same.");
       finishEditing();
       return;
     }
@@ -89,8 +89,8 @@ export default function PublicProfileControls({ user, onProfileChange }) {
       (data) => {
         setMessage(
           data.published
-            ? "Handle saved. Your public URL has changed; the previous URL is unavailable."
-            : "Handle saved. Your profile remains private.",
+            ? "Username saved. Your link has changed, and the old one no longer works."
+            : "Username saved. Your profile is still private.",
         );
         finishEditing();
       },
@@ -111,8 +111,8 @@ export default function PublicProfileControls({ user, onProfileChange }) {
       () => {
         setMessage(
           published
-            ? "Profile published. Anyone with the link can view your stats."
-            : "Profile unpublished. Your handle and runs are retained.",
+            ? "Your profile is public. Anyone with the link can see it."
+            : "Your profile is private again. Your username and tests are kept.",
         );
       },
     );
@@ -146,11 +146,11 @@ export default function PublicProfileControls({ user, onProfileChange }) {
     setMessage("");
     try {
       await navigator.clipboard.writeText(url);
-      if (active.current) setMessage("Profile URL copied.");
+      if (active.current) setMessage("Link copied.");
     } catch {
       if (active.current)
         setMessage(
-          "Could not copy. Select the URL above and copy it manually.",
+          "Could not copy. Select the link above and copy it yourself.",
         );
     }
   }
@@ -162,19 +162,19 @@ export default function PublicProfileControls({ user, onProfileChange }) {
     >
       <div className="section-heading">
         <h2 id="profile-settings-title">Public profile</h2>
-        <span>{profile?.published ? "Published" : "Private"}</span>
+        <span>{profile?.published ? "Public" : "Private"}</span>
       </div>
       <p>
-        Share your handle and all-time cloud averages. Your account details and
-        individual runs stay private.
+        Share a page with your username, averages, and bests. Your email and
+        single tests stay private.
       </p>
       {loading ? (
-        <p role="status">Loading profile settings...</p>
+        <p role="status">Loading...</p>
       ) : !profile ? (
         <>
           <p role="alert">{error}</p>
           <button className="button" onClick={() => setRetry((n) => n + 1)}>
-            Retry profile settings
+            Try again
           </button>
         </>
       ) : (
@@ -186,7 +186,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                 publish(true);
               }}
             >
-              <label htmlFor="profile-handle">Choose a handle</label>
+              <label htmlFor="profile-handle">Choose a username</label>
               <div className="profile-actions">
                 <input
                   id="profile-handle"
@@ -207,12 +207,12 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                   className="button primary"
                   disabled={pending || !!invalid || !handle}
                 >
-                  {pending ? "Publishing..." : "Publish profile"}
+                  {pending ? "Making public..." : "Make profile public"}
                 </button>
               </div>
               <p id="handle-rules" className="muted">
-                3–20 letters or digits, with single hyphens between words.
-                Handles become lowercase.
+                3–20 lowercase letters or numbers, with single hyphens between
+                words.
               </p>
               <p id="handle-feedback" role="status">
                 {invalid}
@@ -228,7 +228,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                     rename();
                   }}
                 >
-                  <label htmlFor="edit-profile-handle">Edit handle</label>
+                  <label htmlFor="edit-profile-handle">Change username</label>
                   <div className="profile-actions">
                     <input
                       ref={editInput}
@@ -250,7 +250,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                       className="button primary"
                       disabled={pending || !!invalid || !handle}
                     >
-                      {pending ? "Saving..." : "Save handle"}
+                      {pending ? "Saving..." : "Save username"}
                     </button>
                     <button
                       type="button"
@@ -267,9 +267,9 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                     </button>
                   </div>
                   <p id="edit-handle-rules" className="muted">
-                    3–20 letters or digits, with single hyphens between words.
+                    3–20 letters or numbers, with single hyphens between words.
                     {profile.published &&
-                      " Your current public link will stop working."}
+                      " Your current link will stop working."}
                   </p>
                   <p id="edit-handle-feedback" role="status">
                     {invalid}
@@ -287,13 +287,13 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                     setMessage("");
                   }}
                 >
-                  Edit handle
+                  Change username
                 </button>
               )}
               <label htmlFor="profile-url">
                 {profile.published
-                  ? "Your public URL"
-                  : "Your retained URL (currently unavailable)"}
+                  ? "Your link"
+                  : "Your link (not working while private)"}
               </label>
               <div className="profile-actions">
                 <input
@@ -304,15 +304,15 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                 />
                 {profile.published && (
                   <button className="button" onClick={copyUrl}>
-                    Copy URL
+                    Copy link
                   </button>
                 )}
               </div>
               {profile.published ? (
                 <>
                   <p>
-                    Unpublishing makes this public page unavailable. Your handle
-                    and saved runs remain.
+                    Making it private turns off this link. Your username and
+                    tests are kept.
                   </p>
                   <button
                     className="button"
@@ -320,8 +320,8 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                     onClick={() => publish(false)}
                   >
                     {pending && !editing
-                      ? "Unpublishing..."
-                      : "Unpublish profile"}
+                      ? "Making private..."
+                      : "Make profile private"}
                   </button>
                 </>
               ) : (
@@ -330,7 +330,9 @@ export default function PublicProfileControls({ user, onProfileChange }) {
                   disabled={pending || editing}
                   onClick={() => publish(true)}
                 >
-                  {pending && !editing ? "Publishing..." : "Republish profile"}
+                  {pending && !editing
+                    ? "Making public..."
+                    : "Make profile public"}
                 </button>
               )}
             </>
@@ -342,7 +344,7 @@ export default function PublicProfileControls({ user, onProfileChange }) {
               disabled={pending}
               onClick={() => setRetry((n) => n + 1)}
             >
-              Reload profile settings
+              Reload
             </button>
           )}
           <p role="status">{message}</p>

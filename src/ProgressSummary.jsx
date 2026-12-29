@@ -21,7 +21,7 @@ function headline(runs) {
     };
   const now = average(latest, "wpm");
   const then = average(before, "wpm");
-  const compared = `Your last ${AVERAGE_RUNS} tests averaged ${now} words a minute. The ${AVERAGE_RUNS} before averaged ${then}.`;
+  const compared = `Your last ${AVERAGE_RUNS} tests averaged ${now} words per minute. The ${AVERAGE_RUNS} before averaged ${then}.`;
   if (now - then >= NOTICEABLE)
     return { title: "You're getting faster.", detail: compared };
   if (then - now >= NOTICEABLE)
@@ -47,14 +47,14 @@ export default function ProgressSummary({ runs }) {
         <div>
           <dt>Usual speed</dt>
           <dd>
-            {average(latest, "wpm")} <small>words a minute</small>
+            {average(latest, "wpm")} <small>words per minute</small>
           </dd>
         </div>
         <div>
           <dt>Fastest</dt>
           <dd>
             {Math.max(...runs.map((run) => run.wpm))}{" "}
-            <small>words a minute</small>
+            <small>words per minute</small>
           </dd>
         </div>
         <div>

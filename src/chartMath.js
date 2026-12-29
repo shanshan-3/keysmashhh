@@ -40,10 +40,10 @@ export function paceStory(points) {
   const first = mean(speeds.slice(0, half));
   const second = mean(speeds.slice(-half));
   if (second - first >= 3)
-    return `You sped up, from about ${first} to ${second} words a minute.`;
+    return `You sped up, from about ${first} to ${second} words per minute.`;
   if (first - second >= 3)
-    return `You slowed down, from about ${first} to ${second} words a minute.`;
-  return `You kept a steady pace of about ${mean(speeds)} words a minute.`;
+    return `You slowed down, from about ${first} to ${second} words per minute.`;
+  return `You kept a steady pace of about ${mean(speeds)} words per minute.`;
 }
 
 // Starts at zero only when the values come near it, so small changes stay visible.

@@ -21,7 +21,7 @@ export default function DailyPanel({
   const todayEntry = outcome?.entry || scores[dateKey] || null;
   const rolledOver = utcDateKey(now) !== dateKey;
   const nextWords = rolledOver
-    ? "New words are ready on your next restart."
+    ? "New words are ready. Restart to get them."
     : `New words in ${formatTimeUntilNextDaily(now)}.`;
 
   return (
@@ -55,11 +55,11 @@ export default function DailyPanel({
         <p className="daily-status" role="status">
           {outcome?.recorded
             ? `Today's score: ${todayEntry.wpm} WPM. ${nextWords}`
-            : `Practice run. Today's score: ${todayEntry.wpm} WPM. ${nextWords}`}
+            : `Practice test. Today's score: ${todayEntry.wpm} WPM. ${nextWords}`}
         </p>
       ) : todayEntry ? (
         <p className="daily-status">
-          Today&apos;s score: <strong>{todayEntry.wpm} WPM</strong>. Extra runs
+          Today&apos;s score: <strong>{todayEntry.wpm} WPM</strong>. More tests
           today are practice.
         </p>
       ) : null}

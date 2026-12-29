@@ -18,8 +18,8 @@ export default function BestsStrip({ pbs, modes, mode, onMode }) {
       <div>
         <h3 id="bests-heading">Your bests</h3>
         <p className="muted">
-          Words a minute, without punctuation or numbers. Pick one to see its
-          progress.
+          Words per minute on this device, without punctuation or numbers. Pick
+          one to see its progress.
         </p>
       </div>
       <div className="bests-groups">

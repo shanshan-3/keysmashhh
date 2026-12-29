@@ -60,7 +60,7 @@ export default function ProfileActivity({ activity }) {
   return (
     <section className="profile-activity" aria-labelledby={`${id}-heading`}>
       <div className="section-heading">
-        <h2 id={`${id}-heading`}>Tests each week.</h2>
+        <h2 id={`${id}-heading`}>Tests each week</h2>
         {buckets.length > 0 && (
           <p>
             {total} {total === 1 ? "test" : "tests"} in {buckets.length} weeks
@@ -69,8 +69,7 @@ export default function ProfileActivity({ activity }) {
       </div>
       {buckets.length === 0 ? (
         <p className="empty-copy">
-          Weekly activity is unavailable for this profile. Reload the page to
-          request it again.
+          Weekly tests could not load. Reload the page to try again.
         </p>
       ) : maximum === 0 ? (
         <p className="empty-copy">

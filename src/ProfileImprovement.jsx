@@ -90,7 +90,7 @@ export default function ProfileImprovement({ modes, trends }) {
     () => ({
       title: (items) => `Week of ${shortWeek(items[0]?.label)}`,
       label: (item) =>
-        `${item.parsed.y} words a minute over ${buckets[item.dataIndex].value?.run_count ?? 0} ${buckets[item.dataIndex].value?.run_count === 1 ? "test" : "tests"}`,
+        `${item.parsed.y} words per minute over ${buckets[item.dataIndex].value?.run_count ?? 0} ${buckets[item.dataIndex].value?.run_count === 1 ? "test" : "tests"}`,
     }),
     [buckets],
   );
@@ -100,20 +100,19 @@ export default function ProfileImprovement({ modes, trends }) {
     measured.length < 2
       ? "Each dot is one week. Higher is faster."
       : latest === first
-        ? `Holding at about ${latest} words a minute.`
-        : `Now about ${latest} words a minute, ${latest > first ? "up" : "down"} from ${first}.`;
+        ? `Holding at about ${latest} words per minute.`
+        : `Now about ${latest} words per minute, ${latest > first ? "up" : "down"} from ${first}.`;
   const range = ranges.find((entry) => entry.weeks === weeks).label;
 
   return (
     <section className="profile-improvement" aria-labelledby={`${id}-heading`}>
       <div className="section-heading">
-        <h2 id={`${id}-heading`}>Speed each week.</h2>
+        <h2 id={`${id}-heading`}>Speed each week</h2>
         {measured.length > 0 && <p>{story}</p>}
       </div>
       {trends == null ? (
         <p className="empty-copy">
-          Weekly speeds are unavailable for this profile. Reload the page to
-          request it again.
+          Weekly speeds could not load. Reload the page to try again.
         </p>
       ) : modes.length === 0 ? (
         <p className="empty-copy">
@@ -164,7 +163,7 @@ export default function ProfileImprovement({ modes, trends }) {
               data={data}
               scales={scales}
               tooltip={tooltip}
-              label={`${formatMode(mode)} average words a minute each week over ${range}. Gaps are weeks without tests. Every week is listed below.`}
+              label={`${formatMode(mode)} average words per minute each week over ${range}. Gaps are weeks without tests. Every week is listed below.`}
             />
           )}
           <details className="improvement-data">
@@ -179,7 +178,7 @@ export default function ProfileImprovement({ modes, trends }) {
                 <thead>
                   <tr>
                     <th scope="col">Week starting</th>
-                    <th scope="col">Words a minute</th>
+                    <th scope="col">Words per minute</th>
                     <th scope="col">Tests</th>
                   </tr>
                 </thead>

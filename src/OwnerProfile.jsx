@@ -48,9 +48,9 @@ export default function OwnerProfile({
         ) : state.error ? (
           <section className="state-panel" role="alert">
             <h2>Profile could not load.</h2>
-            <p>Your saved history is available below.</p>
+            <p>Your tests are still available below.</p>
             <button className="button" onClick={retry}>
-              Retry profile
+              Try again
             </button>
           </section>
         ) : null}

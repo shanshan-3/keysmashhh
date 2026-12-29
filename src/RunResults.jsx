@@ -97,7 +97,7 @@ export default function RunResults({
         </button>
         {!ghost && Object.keys(result.missed_keys || {}).length > 0 && (
           <button className="text-button" onClick={onWeakKeys}>
-            Practice weak keys
+            Practice missed keys
           </button>
         )}
       </div>

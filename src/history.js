@@ -141,7 +141,7 @@ export function formatMode(mode) {
     .filter(Boolean)
     .join(", ");
   if (!label) return mode;
-  if (match[1] === "weak") return `Weak keys, ${label}`;
+  if (match[1] === "weak") return `Missed keys, ${label}`;
   return match[1] === "pairs" ? `Slow letters, ${label}` : label;
 }
 

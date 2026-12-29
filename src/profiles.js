@@ -20,20 +20,19 @@ export function normalizeHandle(value) {
 export function handleError(handle, allowReserved = false) {
   if (handle.length < 3 || handle.length > 20) return "Use 3–20 characters.";
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(handle))
-    return "Use letters, digits, and single hyphens between words.";
+    return "Use letters, numbers, and single hyphens between words.";
   if (!allowReserved && reserved.has(handle))
-    return "This handle is reserved. Choose another.";
+    return "This username is not available. Choose another.";
   return "";
 }
 
 export function profileError(error) {
   if (error?.code === "PGRST116")
-    return "Your profile changed in another session. Reload profile settings before retrying.";
-  if (error?.code === "23505")
-    return "That handle is unavailable. Choose another.";
+    return "Your profile was changed somewhere else. Reload it and try again.";
+  if (error?.code === "23505") return "This username is taken. Choose another.";
   if (error?.code === "23514")
-    return "This handle is invalid. Check the handle rules.";
-  return "Profile settings could not connect. Retry after checking your connection and database setup.";
+    return "This username does not work. Check the rules above.";
+  return "Your profile could not load or save. Check your connection and try again.";
 }
 
 export async function profileRequest(query, signal) {

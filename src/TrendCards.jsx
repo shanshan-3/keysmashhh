@@ -9,7 +9,7 @@ const SHOWN = 20;
 const METRICS = {
   wpm: {
     title: "Speed",
-    unit: " words a minute",
+    unit: " words per minute",
     better: "faster",
     worse: "slower",
     step: 1,

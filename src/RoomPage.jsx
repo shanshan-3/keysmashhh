@@ -745,7 +745,7 @@ export default function RoomPage({
               </div>
               {!room.race.ended ? (
                 <p className="muted" role="status">
-                  Waiting for remaining racers to finish.
+                  Waiting for everyone to finish.
                 </p>
               ) : room.members.length < 2 ? (
                 <p className="muted" role="status">
@@ -757,7 +757,7 @@ export default function RoomPage({
             <div className="room-guest-results">
               <p className="muted" role="status">
                 {!room.race.ended
-                  ? "Waiting for remaining racers to finish."
+                  ? "Waiting for everyone to finish."
                   : `Waiting for ${room.hostName || "the host"} to start the next race.`}
               </p>
               {localResult && (
@@ -859,7 +859,7 @@ export default function RoomPage({
 
       {isSpectating && (
         <section className="state-panel room-state-panel" role="status">
-          <h2>Race in progress. You are in the next one.</h2>
+          <h2>A race is running. You are in the next one.</h2>
           <p>
             Stay on this page and you will join automatically when the next race
             starts.

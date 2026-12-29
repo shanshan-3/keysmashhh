@@ -32,7 +32,7 @@ export function formatPhoneSettingsSummary({
   const limit =
     endsOn === "words" ? `${wordCount} words` : `${duration} seconds`;
   if (weak) {
-    return `${limit}, Weak keys`;
+    return `${limit}, Missed keys`;
   }
   if (pairs) return `${limit}, Slow letters`;
   const parts = [limit, "Standard"];
@@ -137,7 +137,7 @@ export default function TestSettings({
           <legend className={legendClass}>Practice</legend>
           <div className="segmented">
             {[
-              ["weak", "Weak keys"],
+              ["weak", "Missed keys"],
               ["pairs", "Slow letters"],
             ].map(([source, name]) => (
               <button

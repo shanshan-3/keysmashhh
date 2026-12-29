@@ -163,10 +163,10 @@ export default function Stats({
         <div>
           {embedded ? (
             <h2 id="history" tabIndex={-1}>
-              Your progress.
+              Your progress{" "}
             </h2>
           ) : (
-            <h1 tabIndex={-1}>Your progress.</h1>
+            <h1 tabIndex={-1}>Your progress</h1>
           )}
         </div>
         {(source === "local" || user) && (
@@ -202,7 +202,8 @@ export default function Stats({
               aria-pressed={source === "cloud"}
               onClick={() => changeSource("cloud")}
             >
-              Cloud
+              {" "}
+              Online{" "}
             </button>
           </div>
         </div>
@@ -305,7 +306,7 @@ export default function Stats({
                           <MissedWords
                             words={trippedWords}
                             title="Words that trip you up"
-                            subtitle="Most often missed across your recent tests on this device."
+                            subtitle="The words you miss most often on this device."
                             onPractice={onMissedWords}
                           />
                         </>
@@ -327,8 +328,8 @@ export default function Stats({
                         ref={detailHeading}
                         tabIndex={-1}
                       >
-                        {history.selected.wpm} words a minute,{" "}
-                        {history.selected.acc}% of keys right
+                        {history.selected.wpm} words per minute,{" "}
+                        {history.selected.acc}% accuracy
                       </h2>
                       <p>
                         {formatMode(history.selected.mode)} on{" "}
@@ -455,7 +456,7 @@ export default function Stats({
                             <tr>
                               <th scope="col">Date</th>
                               {mode === "all" && <th scope="col">Test type</th>}
-                              <th scope="col">Words a minute</th>
+                              <th scope="col">Words per minute</th>
                               <th scope="col">Accuracy</th>
                             </tr>
                           </thead>

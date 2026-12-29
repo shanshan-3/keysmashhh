@@ -2,7 +2,7 @@ import { CUSTOM_TEXT_LIMIT, DURATIONS } from "./practiceSettings.js";
 
 const CUSTOM_SETUP_KEY = "keysmash-custom-setup-v1";
 const STORAGE_WARNING =
-  "Browser storage is unavailable. Your custom text and timer will not be remembered after this visit.";
+  "This browser cannot save your text. It will be gone when you close the page.";
 
 export function loadCustomSetup() {
   const fallback = { text: "", duration: 60, warning: "" };
@@ -34,7 +34,7 @@ export function saveCustomSetup(text, duration) {
     globalThis.localStorage.setItem(CUSTOM_SETUP_KEY, stored);
     if (globalThis.localStorage.getItem(CUSTOM_SETUP_KEY) !== stored)
       return STORAGE_WARNING;
-    return "Custom setup saved in this browser.";
+    return "Your text is saved on this device.";
   } catch {
     return STORAGE_WARNING;
   }
@@ -53,11 +53,10 @@ function typeable(text) {
 export function prepareCustomText(draft) {
   if (draft.length > CUSTOM_TEXT_LIMIT)
     return {
-      error:
-        "Use 2,000 characters or fewer. Your applied text has not changed.",
+      error: "Use 2,000 characters or fewer.",
     };
   const text = typeable(draft).trim().replace(/\s+/g, " ");
-  if (!text) return { error: "Enter nonblank text before applying it." };
+  if (!text) return { error: "Type or paste some text first." };
   return { text };
 }
 

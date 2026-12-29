@@ -39,7 +39,7 @@ export default function MissedKeyboard({ runs, onPractice }) {
       <KeyChips entries={entries.slice(0, 5)} />
       {onPractice && (
         <button className="button" onClick={onPractice}>
-          Practice weak keys
+          Practice missed keys
         </button>
       )}
     </section>

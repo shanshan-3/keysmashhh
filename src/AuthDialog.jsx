@@ -44,18 +44,17 @@ export default function AuthDialog({
       }}
     >
       <div className="section-heading">
-        <h2 id="auth-heading">Save your pace.</h2>
+        <h2 id="auth-heading">Log in</h2>
         <button className="text-button" onClick={() => setAuthOpen(false)}>
           Close
         </button>
       </div>
       <p>
-        Log in to keep your tests on every device. You can always type without
-        an account.
+        Keep your tests on every device. You can always type without an account.
       </p>
       {!loginStorageAvailable && (
         <p role="status">
-          This browser cannot remember your login. You can sign in for this
+          This browser cannot remember your login. You can still log in for this
           visit.
         </p>
       )}

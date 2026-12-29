@@ -534,13 +534,13 @@ export default function App() {
     setSaveStatus(
       saved.persisted
         ? ""
-        : "Browser storage is unavailable. This run is kept for this session only.",
+        : "This browser could not save your test. It will be gone when you close the page.",
     );
     if (!practice && !isPracticeMode(entry.mode) && supabase && user) {
       const localStatus = saved.persisted
         ? "Saved on this device."
-        : "Kept for this session only.";
-      setSaveStatus(`${localStatus} Saving to cloud...`);
+        : "Kept until you close the page.";
+      setSaveStatus(`${localStatus} Saving online...`);
       supabase
         .from("results")
         .insert(cloudRunPayload(entry, user.id))
@@ -550,15 +550,15 @@ export default function App() {
             if (runRef.current.result?.id === entry.id)
               setSaveStatus(
                 error
-                  ? `${localStatus} Cloud save failed. Check your connection and database setup.`
-                  : `${localStatus} Cloud copy saved.`,
+                  ? `${localStatus} Could not save online. Check your connection.`
+                  : `${localStatus} Saved online too.`,
               );
             if (!error) setFreshRun((n) => n + 1);
           },
           () => {
             if (runRef.current.result?.id === entry.id)
               setSaveStatus(
-                `${localStatus} Cloud save failed. Check your connection.`,
+                `${localStatus} Could not save online. Check your connection.`,
               );
           },
         );
@@ -1157,7 +1157,7 @@ export default function App() {
       .signOut()
       .catch(() => ({ error: true }));
     if (error) {
-      setAuthMsg("Logout failed. Check your connection and try again.");
+      setAuthMsg("Could not log out. Check your connection and try again.");
       setAuthOpen(true);
     } else {
       setUser(null);
@@ -1355,7 +1355,7 @@ export default function App() {
             <div className="focus-cover" aria-hidden="true">
               <span>
                 {custom && !customText
-                  ? "Apply your text to begin"
+                  ? 'Press "Use this text" to begin'
                   : "Click here or press a key to type"}
               </span>
             </div>
@@ -1403,12 +1403,12 @@ export default function App() {
               {page === "daily" ? (
                 !dailyScores[dailyDate] && (
                   <p className="muted">
-                    Your first finished run counts as today&apos;s score.
+                    Your first finished test counts as today&apos;s score.
                   </p>
                 )
               ) : practice ? (
                 <p className="muted">
-                  Practice runs stay on this device and do not count as bests.
+                  Practice tests stay on this device and do not count as bests.
                 </p>
               ) : ghost ? (
                 <>
@@ -1418,7 +1418,8 @@ export default function App() {
                       {Math.abs(characterDelta)} characters{" "}
                       {characterDelta >= 0 ? "ahead" : "behind"}
                     </strong>
-                    . {ghost.trace.length === 0 && " Average-pace replay."}
+                    .{" "}
+                    {ghost.trace.length === 0 && " It moves at a steady speed."}
                   </p>
                   <button
                     className="text-button"
@@ -1439,8 +1440,8 @@ export default function App() {
               ) : oldPb ? (
                 <>
                   <p className="muted">
-                    Your best before tests changed:{" "}
-                    <strong>{oldPb.wpm} WPM</strong> ({formatMode(oldPb.mode)})
+                    Your old best: <strong>{oldPb.wpm} WPM</strong> (
+                    {formatMode(oldPb.mode)})
                   </p>
                   <button
                     className="text-button"
@@ -1451,7 +1452,7 @@ export default function App() {
                 </>
               ) : (
                 <p className="muted">
-                  Finish a run to set a best you can race.
+                  Finish a test to set a best you can race.
                 </p>
               )}
             </div>
@@ -1462,9 +1463,7 @@ export default function App() {
               </p>
             )}
             {localGhostUnavailable && (
-              <p role="status">
-                Ghost unavailable. This record cannot be raced.
-              </p>
+              <p role="status">This score cannot be raced.</p>
             )}
           </>
         )}
@@ -1522,9 +1521,9 @@ export default function App() {
     onApplyCustomText: applyCustomText,
   };
   const settingsNote = custom
-    ? "Repeats until the timer ends."
+    ? "Your text repeats until the time runs out."
     : ghost
-      ? "Race text and settings are locked."
+      ? "The ghost replays this score while you type the same words."
       : missed
         ? `Practicing ${missedPractice.length} ${missedPractice.length === 1 ? "word" : "words"} you missed.`
         : quote
@@ -1534,8 +1533,8 @@ export default function App() {
               ? `Practicing letters you type slowly together: ${focusPairs.map(({ pair }) => pair.toUpperCase()).join(", ")}.`
               : "No slow letters yet. Finish a few tests so the app can find them."
             : focusKeys.length
-              ? `Focusing on ${focusKeys.join(", ").toUpperCase()}. You miss these most for how often they come up.`
-              : "No missed keys yet. Finish a run with a few mistakes to get your focus keys.";
+              ? `Practicing the keys you miss most: ${focusKeys.join(", ").toUpperCase()}.`
+              : "No missed keys yet. They show up here after a test with a few mistakes.";
   const phoneSummary = formatPhoneSettingsSummary({
     missed,
     missedCount: missedPractice?.length ?? 0,
@@ -1629,9 +1628,7 @@ export default function App() {
         ) : !raceReady ? (
           <>
             <div className="page-heading">
-              <h1 tabIndex={-1}>
-                {publicRace ? "Public ghost race." : "Your ghost race."}
-              </h1>
+              <h1 tabIndex={-1}>Ghost race</h1>
               <button
                 className="button"
                 onClick={() =>
@@ -1651,23 +1648,23 @@ export default function App() {
             </div>
             {raceState.route !== route || raceState.loading ? (
               <p className="state-panel" role="status">
-                Loading ghost...
+                Loading race...
               </p>
             ) : raceState.error ? (
               <section className="state-panel" role="alert">
-                <h2>Ghost could not load.</h2>
+                <h2>Race could not load.</h2>
                 <p>Check your connection and try again.</p>
                 <button
                   className="button"
                   onClick={() => setRaceRetry((n) => n + 1)}
                 >
-                  Retry ghost
+                  Try again
                 </button>
               </section>
             ) : (
               <section className="state-panel">
-                <h2>Ghost unavailable.</h2>
-                <p>This record cannot be raced.</p>
+                <h2>Race not available.</h2>
+                <p>This score cannot be raced.</p>
               </section>
             )}
           </>
@@ -1681,8 +1678,8 @@ export default function App() {
                   <div className="test-heading">
                     <h1 tabIndex={-1}>
                       {challengedHandle
-                        ? `Race ${challengedHandle}.`
-                        : "Race your best."}
+                        ? `Race ${challengedHandle}`
+                        : "Race your best"}
                     </h1>
                   </div>
                 )}

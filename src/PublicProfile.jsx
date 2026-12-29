@@ -9,7 +9,7 @@ export default function PublicProfile({ handle, onBack, onRace }) {
       <div className="page-heading profile-masthead">
         <div>
           <h1 tabIndex={-1}>
-            {state.profile ? `@${state.profile.handle}` : "Public profile."}
+            {state.profile ? `@${state.profile.handle}` : "Public profile"}
           </h1>
         </div>
         <button className="button" onClick={onBack}>
@@ -25,13 +25,13 @@ export default function PublicProfile({ handle, onBack, onRace }) {
           <h2>Profile could not load.</h2>
           <p>Check your connection and try again.</p>
           <button className="button" onClick={retry}>
-            Retry profile
+            Try again
           </button>
         </section>
       ) : !state.profile ? (
         <section className="state-panel">
           <h2>Profile not found.</h2>
-          <p>This public profile is unavailable.</p>
+          <p>Check the link. The profile may be private or have a new name.</p>
         </section>
       ) : (
         <ProfileLedger
