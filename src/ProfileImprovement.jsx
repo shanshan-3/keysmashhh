@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import LineChart from "./LazyLineChart.jsx";
 import { chartScales } from "./chartTheme.js";
 import useColorScheme from "./useColorScheme.js";
+import usePhoneLayout from "./usePhoneLayout.js";
 import { axisRange } from "./chartMath.js";
 import { formatMode } from "./history.js";
 
@@ -31,6 +32,7 @@ function currentUtcWeek() {
 export default function ProfileImprovement({ modes, trends }) {
   const id = useId();
   const scheme = useColorScheme();
+  const isPhone = usePhoneLayout();
   const [chosenMode, setChosenMode] = useState("");
   const [weeks, setWeeks] = useState(12);
   const mode =
@@ -158,7 +160,7 @@ export default function ProfileImprovement({ modes, trends }) {
           ) : (
             <LineChart
               className="improvement-chart"
-              height={272}
+              height={isPhone ? 200 : 272}
               data={data}
               scales={scales}
               tooltip={tooltip}

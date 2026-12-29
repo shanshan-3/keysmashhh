@@ -74,3 +74,28 @@ export function ghostRacers({
     },
   ];
 }
+
+function finishedPlace(note) {
+  const match = typeof note === "string" && note.match(/^Finished,\s*(\d+)/);
+  return match ? Number(match[1]) : Infinity;
+}
+
+// Keyboard-open phone races keep at most two rows: you and the leading other
+// racer (or the closest racer behind you when you are in front).
+export function compactRacers(racers) {
+  const list = (Array.isArray(racers) ? racers : []).filter(Boolean);
+  if (list.length <= 2) return list;
+  const you = list.find((racer) => racer.you);
+  if (!you) return list.slice(0, 2);
+  const others = list.filter((racer) => racer !== you);
+  const active = others.filter((racer) => racer.note !== "Left");
+  const pool = active.length ? active : others;
+
+  const sorted = [...pool].sort((a, b) => {
+    const diff = clampProgress(b.progress) - clampProgress(a.progress);
+    if (diff !== 0) return diff;
+    return finishedPlace(a.note) - finishedPlace(b.note);
+  });
+
+  return sorted[0] ? [you, sorted[0]] : [you];
+}

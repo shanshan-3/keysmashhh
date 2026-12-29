@@ -75,18 +75,18 @@ export default function RunResults({
           {ghost ? "Rematch" : "Type again"} <kbd>Tab</kbd>
         </button>
         {!ghost && pb && (
-          <button className="button" onClick={onRematch}>
+          <button className="button result-secondary" onClick={onRematch}>
             Race your best
           </button>
         )}
         {ghost && (
-          <button className="button" onClick={() => onBack()}>
+          <button className="button result-secondary" onClick={() => onBack()}>
             Leave race
           </button>
         )}
         <button
           type="button"
-          className="button"
+          className="button result-share"
           onClick={() => setShareOpen(true)}
         >
           Share result

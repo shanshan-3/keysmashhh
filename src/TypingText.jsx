@@ -63,19 +63,22 @@ function TypingText({ words, typed, ghostCursor, focused, unblurred = false }) {
     const rail = railRef.current;
     function measure() {
       const span = rail.querySelector("[data-caret]");
-      if (!span) return;
+      const firstSpan = rail.querySelector(".typing-word > span");
+      if (!span || !firstSpan) return;
       // Offsets ignore the slide in progress, so the caret never drifts.
       const next = {
         x: span.offsetLeft,
         y: span.offsetTop,
         h: span.offsetHeight,
       };
-      next.shift = Math.max(
-        0,
-        next.y -
-          rail.querySelector(".typing-word > span").offsetTop -
-          view.clientHeight / 3,
-      );
+      const lineHeight = parseFloat(getComputedStyle(view).lineHeight);
+      const visibleLines =
+        Number.isFinite(lineHeight) && lineHeight > 0
+          ? Math.max(1, Math.round(view.clientHeight / lineHeight))
+          : 3;
+      const keepAbove =
+        visibleLines >= 3 ? view.clientHeight / visibleLines : 0;
+      next.shift = Math.max(0, next.y - firstSpan.offsetTop - keepAbove);
       setCaret((previous) =>
         previous &&
         Object.keys(next).every((key) => previous[key] === next[key])
@@ -86,8 +89,13 @@ function TypingText({ words, typed, ghostCursor, focused, unblurred = false }) {
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(view);
+    observer.observe(rail);
+    window.addEventListener("resize", measure);
     document.fonts.ready.then(measure);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [words, typed]);
 
   return (

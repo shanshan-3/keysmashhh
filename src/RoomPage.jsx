@@ -501,7 +501,12 @@ export default function RoomPage({
           </div>
           {synced ? (
             typingStage.renderStage({
-              raceTrack: <RaceTrack racers={room.race.trackRacers} />,
+              raceTrack: (
+                <RaceTrack
+                  racers={room.race.trackRacers}
+                  compact={typingStage.keyboardOpen}
+                />
+              ),
             })
           ) : (
             <div className="test-stage">
@@ -588,7 +593,7 @@ export default function RoomPage({
           <h1 tabIndex={-1}>Race friends</h1>
           <button
             type="button"
-            className="button"
+            className="button room-leave-btn"
             onClick={() => onNavigate("/room")}
           >
             Leave room
@@ -632,7 +637,7 @@ export default function RoomPage({
           </div>
           <button
             type="button"
-            className="button"
+            className="button room-leave-btn"
             onClick={() => onNavigate("/room")}
           >
             Leave room
@@ -655,7 +660,7 @@ export default function RoomPage({
                   className={isYou ? "room-standing is-you" : "room-standing"}
                 >
                   <span className="room-place">
-                    {racer.place ? formatPlace(racer.place) : "—"}
+                    {racer.place ? formatPlace(racer.place) : "-"}
                   </span>
                   <span className="room-standing-name">
                     <span>{racer.name}</span>
@@ -803,7 +808,7 @@ export default function RoomPage({
         </div>
         <button
           type="button"
-          className="button"
+          className="button room-leave-btn"
           onClick={() => onNavigate("/room")}
         >
           Leave room

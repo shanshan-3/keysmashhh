@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import LineChart from "./LazyLineChart.jsx";
 import { chartColor, chartScales } from "./chartTheme.js";
 import useColorScheme from "./useColorScheme.js";
+import usePhoneLayout from "./usePhoneLayout.js";
 import { paceStory, smoothPace } from "./chartMath.js";
 
 const EMPTY = [];
@@ -26,6 +27,7 @@ export default function PaceChart({
   comparisonLabel = "Previous best",
 }) {
   const scheme = useColorScheme();
+  const isPhone = usePhoneLayout();
   const points = useMemo(() => timed(samples), [samples]);
   const others = useMemo(() => timed(comparison), [comparison]);
   const series = useMemo(() => {
@@ -152,7 +154,7 @@ export default function PaceChart({
         data={data}
         scales={scales}
         tooltip={tooltip}
-        height={260}
+        height={isPhone ? 200 : 260}
         label={`Speed during the test, in words a minute. ${paceStory(net)} Every second is listed below.`}
       />
       <details className="sample-details">

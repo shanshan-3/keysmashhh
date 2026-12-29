@@ -1,4 +1,5 @@
 import { accountLinks } from "./accountLinks.js";
+import { PHONE_MEDIA_QUERY } from "./usePhoneLayout.js";
 import { useEffect, useRef, useState } from "react";
 
 export default function MobileNavigation({
@@ -20,9 +21,9 @@ export default function MobileNavigation({
   }, [route, user?.id]);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 768px)");
+    const phone = window.matchMedia(PHONE_MEDIA_QUERY);
     function resize() {
-      if (!desktop.matches) return;
+      if (phone.matches) return;
       if (
         container.current?.contains(document.activeElement) ||
         (open && document.activeElement === document.body)
@@ -30,8 +31,8 @@ export default function MobileNavigation({
         document.querySelector(".wordmark")?.focus();
       setOpen(false);
     }
-    desktop.addEventListener("change", resize);
-    return () => desktop.removeEventListener("change", resize);
+    phone.addEventListener("change", resize);
+    return () => phone.removeEventListener("change", resize);
   }, [open]);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import "./race-share.css";
+import { compactRacers } from "./raceProgress.js";
 
 const MAX_LANES = 6;
 
@@ -18,14 +19,19 @@ function trackSummary(lanes) {
   return `Race track with ${lanes.length} ${lanes.length === 1 ? "racer" : "racers"}: ${list}.`;
 }
 
-export default function RaceTrack({ racers }) {
-  const lanes = (Array.isArray(racers) ? racers : [])
+export default function RaceTrack({ racers, compact = false }) {
+  const list = compact ? compactRacers(racers) : racers;
+  const lanes = (Array.isArray(list) ? list : [])
     .filter(Boolean)
-    .slice(0, MAX_LANES);
+    .slice(0, compact ? 2 : MAX_LANES);
   if (!lanes.length) return null;
 
   return (
-    <div className="race-track" role="region" aria-label="Race track">
+    <div
+      className={compact ? "race-track is-compact" : "race-track"}
+      role="region"
+      aria-label="Race track"
+    >
       <p className="sr-only">{trackSummary(lanes)}</p>
       <ol className="race-lanes">
         {lanes.map((racer, index) => {

@@ -415,7 +415,7 @@ export default function Stats({
                         role="region"
                         aria-label="All tests"
                       >
-                        <table>
+                        <table className="runs-table">
                           <thead>
                             <tr>
                               <th scope="col">Date</th>
