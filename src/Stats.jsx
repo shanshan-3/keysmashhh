@@ -1,12 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase.js";
-import { fmtDate, formatMode, isPracticeMode, loadHistory } from "./history.js";
+import { loadActivity } from "./activity.js";
+import {
+  fmtDate,
+  formatMode,
+  isPracticeMode,
+  loadHistory,
+  loadPbs,
+} from "./history.js";
 import PaceChart from "./PaceChart.jsx";
 import MissedKeysChart from "./MissedKeysChart.jsx";
 import MissedKeyboard from "./MissedKeyboard.jsx";
 import MissedWords from "./MissedWords.jsx";
 import ProgressSummary from "./ProgressSummary.jsx";
-import RunTrends from "./RunTrends.jsx";
+import TrendCards from "./TrendCards.jsx";
+import BestsStrip from "./BestsStrip.jsx";
+import PracticeCalendar from "./PracticeCalendar.jsx";
 import useRunHistory from "./useRunHistory.js";
 import { RUN_PAGE_SIZE } from "./cloudHistory.js";
 import SlowPairs from "./SlowPairs.jsx";
@@ -48,6 +57,8 @@ export default function Stats({
       ),
     [freshRun],
   );
+  const activity = useMemo(loadActivity, [freshRun]);
+  const pbs = useMemo(loadPbs, [freshRun]);
   const [tab, setTab] = useState("trends");
   // Each tab keeps its own filter. A trend needs runs that compare, so it opens
   // on the mode used most; the run list opens on everything.
@@ -255,8 +266,7 @@ export default function Stats({
                     {recent.length > 0 ? (
                       <>
                         <ProgressSummary runs={recent} />
-                        <RunTrends runs={recent} />
-                        <MissedKeyboard runs={recent} onPractice={onPractice} />
+                        <TrendCards runs={recent} />
                       </>
                     ) : (
                       <div className="state-panel">
@@ -271,17 +281,36 @@ export default function Stats({
                         </button>
                       </div>
                     )}
-                    {source === "local" && (
-                      <>
-                        <SlowPairs pairs={slowPairs} onPractice={onSlowPairs} />
-                        <MissedWords
-                          words={trippedWords}
-                          title="Words that trip you up"
-                          subtitle="Most often missed across your recent tests on this device."
-                          onPractice={onMissedWords}
-                        />
-                      </>
+                    {source === "local" && localRuns.length > 0 && (
+                      <BestsStrip
+                        pbs={pbs}
+                        modes={modes}
+                        mode={mode}
+                        onMode={setMode}
+                      />
                     )}
+                    <div className="stats-grid">
+                      {recent.length > 0 && (
+                        <MissedKeyboard runs={recent} onPractice={onPractice} />
+                      )}
+                      {source === "local" && localRuns.length > 0 && (
+                        <PracticeCalendar days={activity} />
+                      )}
+                      {source === "local" && (
+                        <>
+                          <SlowPairs
+                            pairs={slowPairs}
+                            onPractice={onSlowPairs}
+                          />
+                          <MissedWords
+                            words={trippedWords}
+                            title="Words that trip you up"
+                            subtitle="Most often missed across your recent tests on this device."
+                            onPractice={onMissedWords}
+                          />
+                        </>
+                      )}
+                    </div>
                   </>
                 )}
               </section>

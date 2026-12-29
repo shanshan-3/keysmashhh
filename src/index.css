@@ -1191,7 +1191,9 @@ kbd {
 
 /* Charts and tables */
 .pace-chart,
-.speed-bars,
+.trend-card,
+.bests-strip,
+.practice-days,
 .missed-keys,
 .missed-words,
 .missed-keyboard,
@@ -1206,7 +1208,7 @@ kbd {
   background: var(--surface);
 }
 .pace-chart,
-.speed-bars,
+.bests-strip,
 .missed-keys,
 .missed-words,
 .missed-keyboard {
@@ -1244,45 +1246,150 @@ kbd {
 .chart-heading h3 {
   font-size: var(--text-lg);
 }
-.speed-bars p {
+/* Cards sit side by side where two fit; one alone takes the whole row. */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.stats-grid:empty {
+  display: none;
+}
+.stats-grid > * {
+  margin-top: 0;
+}
+.stats-grid > .missed-words {
+  align-content: start;
+}
+/* The practice button closes the card, as it does under the key map. */
+.stats-grid .missed-words-head {
+  display: contents;
+}
+.stats-grid .missed-words-head .button {
+  order: 1;
+  justify-self: start;
+}
+.trend-card figcaption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 16px;
+}
+:is(.trend-card, .bests-strip, .practice-days) h3 {
+  font-size: var(--text-lg);
+}
+.trend-card strong {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.trend-card small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.trend-card p {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+}
+.trend-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-left: 48px;
+  color: var(--muted);
+}
+:is(.bests-strip, .practice-days) p {
   margin-top: 4px;
   font-size: var(--text-sm);
 }
-.speed-bars ol {
-  display: flex;
-  gap: 8px;
-  height: 220px;
+.bests-groups {
+  display: grid;
+  grid-template-columns: 4fr 3fr;
+  gap: 24px;
   margin-top: 16px;
-  padding-top: 32px;
-  border-bottom: 1px solid var(--line);
 }
-.speed-bars li {
-  display: flex;
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+.bests-groups ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.speed-bars strong {
-  font-weight: 600;
-}
-.speed-bars i {
+.bests-groups li > * {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
   width: 100%;
-  min-height: 2px;
-  flex-shrink: 0;
-  border-radius: 6px 6px 0 0;
-  background: var(--control-line);
+  padding: 12px 4px;
+  border: 0;
+  border-radius: var(--radius);
 }
-.speed-bars i.latest {
-  background: var(--accent);
+.bests-groups button {
+  background: var(--fill);
+  color: inherit;
+  box-shadow: 0 var(--key-depth) 0 var(--fill-side);
 }
-.speed-bars .speed-bars-dates {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
+.bests-groups button:active {
+  box-shadow: none;
+  transform: translateY(var(--key-depth));
+}
+.bests-groups button[aria-pressed="true"] {
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  box-shadow: 0 var(--key-depth) 0 var(--accent-side);
+}
+.bests-groups strong {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.bests-groups :is(.bests-name, small) {
   color: var(--muted);
+  font-size: 13px;
+}
+.bests-groups [aria-pressed="true"] :is(.bests-name, small) {
+  color: inherit;
+}
+.practice-days {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+}
+.day-map {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 520px;
+}
+.day-map > * {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--fill);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.day-map b {
+  height: 20px;
+  background: none;
+  font-weight: 400;
+}
+.day-map .to-come {
+  background: none;
+}
+.day-map .is-today {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  font-weight: 600;
 }
 .chart-legend {
   display: flex;
@@ -1495,19 +1602,19 @@ thead th {
 .key-map div:nth-child(4) span {
   grid-column: 6 / span 10;
 }
-.key-map [data-level="1"] {
+:is(.key-map, .day-map) [data-level="1"] {
   background: color-mix(in srgb, var(--accent-fill) 22%, var(--surface));
   color: var(--text);
 }
-.key-map [data-level="2"] {
+:is(.key-map, .day-map) [data-level="2"] {
   background: color-mix(in srgb, var(--accent-fill) 42%, var(--surface));
   color: var(--text);
 }
-.key-map [data-level="3"] {
+:is(.key-map, .day-map) [data-level="3"] {
   background: color-mix(in srgb, var(--accent-fill) 88%, var(--surface));
   color: var(--on-accent);
 }
-.key-map [data-level="4"] {
+:is(.key-map, .day-map) [data-level="4"] {
   background: var(--accent-hover);
   color: var(--on-accent);
 }
@@ -2865,13 +2972,12 @@ thead th {
   .history-summary small {
     font-size: 13px;
   }
-  .speed-bars ol {
-    gap: 4px;
-    height: 180px;
-    padding-top: 24px;
+  .bests-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .speed-bars strong {
-    font-size: 11px;
+  .day-map > span {
+    height: 36px;
   }
   .missed-words-head .button,
   .missed-keyboard .button {
@@ -3322,11 +3428,6 @@ thead th {
     transform: translateY(100%);
   }
 }
-@keyframes grow-up {
-  from {
-    transform: scaleY(0);
-  }
-}
 @keyframes grow-right {
   from {
     transform: scaleX(0);
@@ -3337,10 +3438,6 @@ thead th {
     opacity: 0;
     transform: scale(1.5) rotate(-4deg);
   }
-}
-.speed-bars i {
-  transform-origin: bottom;
-  animation: grow-up 450ms var(--ease) backwards;
 }
 .key-bar i {
   transform-origin: left;

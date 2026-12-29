@@ -1,3 +1,4 @@
+import { recordActivity } from "./activity.js";
 import { parseMode } from "./engine.js";
 
 const HISTORY_KEY = "keysmash-history-v1";
@@ -81,6 +82,7 @@ export function oldBest(
 }
 
 export function saveRun(run) {
+  recordActivity(run);
   const runs = [
     run,
     ...loadHistory().filter((entry) => entry.id !== run.id),

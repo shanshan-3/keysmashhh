@@ -20,7 +20,7 @@ export default function MissedKeyboard({ runs, onPractice }) {
     <section className="missed-keyboard" aria-labelledby="missed-keyboard">
       <div>
         <h3 id="missed-keyboard">Keys that trip you up</h3>
-        <p className="muted">Stronger green means more mistakes.</p>
+        <p className="muted">Stronger color means more mistakes.</p>
       </div>
       <div className="key-map" aria-hidden="true">
         {ROWS.map((row) => (
