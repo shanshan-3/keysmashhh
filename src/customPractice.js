@@ -40,13 +40,23 @@ export function saveCustomSetup(text, duration) {
   }
 }
 
+// Copied text often has curly quotes and long dashes that no key types.
+function typeable(text) {
+  return text
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/[\u200b-\u200d\ufeff]/g, "");
+}
+
 export function prepareCustomText(draft) {
   if (draft.length > CUSTOM_TEXT_LIMIT)
     return {
       error:
         "Use 2,000 characters or fewer. Your applied text has not changed.",
     };
-  const text = draft.trim().replace(/\s+/g, " ");
+  const text = typeable(draft).trim().replace(/\s+/g, " ");
   if (!text) return { error: "Enter nonblank text before applying it." };
   return { text };
 }
