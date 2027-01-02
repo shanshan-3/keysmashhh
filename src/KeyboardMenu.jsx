@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ChoiceIcon from "./ChoiceIcon.jsx";
 import KeySounds from "./KeySounds.jsx";
 import AnimationsSwitch from "./AnimationsSwitch.jsx";
 import KeyColorPicker from "./KeyColorPicker.jsx";
@@ -44,6 +45,7 @@ export default function KeyboardMenu({ view, running, onDone }) {
           type="button"
           ref={triggerRef}
           aria-label="Keyboard options"
+          title="Keyboard options"
           aria-expanded={open}
           aria-controls="keyboard-options"
           onClick={(event) => {
@@ -52,7 +54,8 @@ export default function KeyboardMenu({ view, running, onDone }) {
             if (open && event.detail > 0) onDone();
           }}
         >
-          Keyboard
+          <ChoiceIcon name="keyboard" />
+          <span className="keyboard-label">Keyboard</span>
         </button>
       </div>
       {/* Stays mounted while closed, because it also plays the sounds. */}

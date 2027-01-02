@@ -1,3 +1,4 @@
+import ChoiceIcon from "./ChoiceIcon.jsx";
 import {
   CUSTOM_TEXT_LIMIT,
   DURATIONS,
@@ -110,11 +111,11 @@ export default function TestSettings({
         <legend className={legendClass}>Text</legend>
         <div className="segmented">
           {[
-            ["words", "Standard"],
-            ["quote", "Quotes"],
-            ["practice", "Practice"],
-            ["custom", "Custom"],
-          ].map(([source, name]) => (
+            ["words", "Standard", "standard"],
+            ["quote", "Quotes", "quotes"],
+            ["practice", "Practice", "practice"],
+            ["custom", "Custom", "custom"],
+          ].map(([source, name, icon]) => (
             <button
               key={source}
               type="button"
@@ -127,6 +128,7 @@ export default function TestSettings({
                 else if (!practicing) onChooseSource("weak");
               }}
             >
+              <ChoiceIcon name={icon} />
               {name}
             </button>
           ))}
@@ -137,15 +139,16 @@ export default function TestSettings({
           <legend className={legendClass}>Practice</legend>
           <div className="segmented">
             {[
-              ["weak", "Missed keys"],
-              ["pairs", "Slow letters"],
-            ].map(([source, name]) => (
+              ["weak", "Missed keys", "missed"],
+              ["pairs", "Slow letters", "slow"],
+            ].map(([source, name, icon]) => (
               <button
                 key={source}
                 type="button"
                 aria-pressed={textSource === source}
                 onClick={() => onChooseSource(source)}
               >
+                <ChoiceIcon name={icon} />
                 {name}
               </button>
             ))}
@@ -192,6 +195,7 @@ export default function TestSettings({
                 aria-pressed={!missed && endsOn === value}
                 onClick={() => onChooseEndsOn(value)}
               >
+                <ChoiceIcon name={value} />
                 {name}
               </button>
             ))}
@@ -233,6 +237,7 @@ export default function TestSettings({
               aria-pressed={!missed && punctuation}
               onClick={() => onToggleTextOption("punctuation")}
             >
+              <ChoiceIcon name="punctuation" />
               Punctuation
             </button>
             <button
@@ -240,6 +245,7 @@ export default function TestSettings({
               aria-pressed={!missed && numbers}
               onClick={() => onToggleTextOption("numbers")}
             >
+              <ChoiceIcon name="numbers" />
               Numbers
             </button>
           </div>

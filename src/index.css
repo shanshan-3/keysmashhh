@@ -551,6 +551,13 @@ legend {
 .segmented button span {
   margin-left: 1px;
 }
+.choice-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
 select,
 .auth-dialog input,
 .profile-actions input,
@@ -617,7 +624,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 12px;
+  column-gap: 9px;
   width: fit-content;
   max-width: 100%;
   margin-bottom: 24px;
@@ -625,8 +632,29 @@ kbd {
   background: var(--fill);
 }
 .test-settings .segmented button {
-  padding-inline: 9px;
+  padding-inline: 7px;
+  font-size: 14px;
   white-space: nowrap;
+}
+.test-settings .choice-icon {
+  width: 15px;
+  height: 15px;
+}
+/* Here the labels fit on one row, but only without their icons. */
+@media (min-width: 920px) and (max-width: 1079px) {
+  .test-settings fieldset:not(.keyboard-menu) .choice-icon {
+    display: none;
+  }
+}
+/* The bar is full, so here the keyboard drawing stands on its own. */
+.test-settings fieldset ~ .keyboard-menu .keyboard-label {
+  display: none;
+}
+.test-settings fieldset ~ .keyboard-menu .choice-icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  vertical-align: -5px;
 }
 .test-settings > * + * {
   position: relative;
@@ -635,7 +663,7 @@ kbd {
   content: "";
   position: absolute;
   top: calc(50% - 10px);
-  left: -6px;
+  left: -5px;
   width: 1px;
   height: 20px;
   background: var(--control-line);
@@ -2642,6 +2670,19 @@ thead th {
     padding: 8px 6px;
     font-size: 15px;
     white-space: nowrap;
+  }
+  .options-body .segmented button:has(.choice-icon) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 60px;
+  }
+  .options-body .choice-icon {
+    width: 20px;
+    height: 20px;
+    margin: 0;
   }
   .options-body .custom-editor {
     padding-bottom: 4px;
