@@ -129,6 +129,14 @@ export function correctCount(target, typed) {
   return n;
 }
 
+// A word is finished once its space is typed right. A wrong key in place of the
+// space leaves the word open, so an extra letter can still be taken back.
+export function currentWordStart(target, typed) {
+  let at = typed.length - 1;
+  while (at >= 0 && !(typed[at] === " " && target[at] === " ")) at -= 1;
+  return at + 1;
+}
+
 export function perSecondWpm({ correctDelta, keyDelta, seconds = 1 }) {
   return {
     net:

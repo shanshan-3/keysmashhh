@@ -12,6 +12,7 @@ import {
   cloudRunPayload,
   consistencyFromSamples,
   correctCount,
+  currentWordStart,
   decorateWords,
   sampleProgress,
   scoreRun,
@@ -957,6 +958,19 @@ export default function App() {
     }
     if (next.length < current.typed.length) {
       if (!current.typed.startsWith(next)) return;
+      // Finished words stay as they are, so only the current one can change.
+      next = current.typed.slice(
+        0,
+        Math.max(next.length, currentWordStart(target, current.typed)),
+      );
+      if (next === current.typed) {
+        playMotion(
+          document.querySelector(".smooth-caret"),
+          [{}, { translate: "-4px" }, {}],
+          { duration: 140, easing: "ease-out" },
+        );
+        return;
+      }
       lastLetterRef.current = null;
       updateRun({
         ...current,
