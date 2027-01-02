@@ -1,4 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
+import { useTypingEffects } from "./motion.js";
+import { playTypedLetter, streakLevel } from "./typingEffects.js";
 
 const WORDS_STEP = 20;
 const STEPS_AHEAD = 4;
@@ -38,11 +40,21 @@ const Word = memo(function Word({ text, typed, caretAt, ghostAt, last }) {
 
 // Three lines of text. The line being typed stays in the middle once the first
 // line is done, and the text slides up under it.
-function TypingText({ words, typed, ghostCursor, focused, unblurred = false }) {
+function TypingText({
+  words,
+  typed,
+  combo = 0,
+  ghostCursor,
+  focused,
+  unblurred = false,
+}) {
   const viewRef = useRef(null);
   const railRef = useRef(null);
   const [caret, setCaret] = useState(null);
   const cursor = typed.length;
+  const effects = useTypingEffects().on;
+  const layerRef = useRef(null);
+  const playedRef = useRef({ cursor, combo });
 
   const offsets = [];
   let offset = 0;
@@ -98,45 +110,57 @@ function TypingText({ words, typed, ghostCursor, focused, unblurred = false }) {
     };
   }, [words, typed]);
 
+  useLayoutEffect(() => {
+    const before = playedRef.current;
+    playedRef.current = { cursor, combo };
+    if (effects && cursor > before.cursor)
+      playTypedLetter(railRef.current, layerRef.current, combo, before.combo);
+  }, [cursor, combo, effects]);
+
   return (
-    <div
-      className="typing-text"
-      ref={viewRef}
-      aria-label="Text to type"
-      style={{ filter: focused || unblurred ? undefined : "blur(4px)" }}
-    >
+    <>
       <div
-        className="typing-rail"
-        ref={railRef}
-        style={{ transform: `translateY(${-(caret?.shift || 0)}px)` }}
+        className="typing-text"
+        ref={viewRef}
+        aria-label="Text to type"
+        style={{ filter: focused || unblurred ? undefined : "blur(4px)" }}
       >
-        {offsets.map((start, index) => {
-          const end = start + words[index].length;
-          const inWord = (position) =>
-            position >= start && position <= end ? position - start : -1;
-          return (
-            <Word
-              key={start}
-              text={words[index]}
-              typed={typed.slice(start, end + 1)}
-              caretAt={inWord(cursor)}
-              ghostAt={inWord(ghostCursor)}
-              last={index === words.length - 1}
+        <div
+          className="typing-rail"
+          ref={railRef}
+          style={{ transform: `translateY(${-(caret?.shift || 0)}px)` }}
+        >
+          {offsets.map((start, index) => {
+            const end = start + words[index].length;
+            const inWord = (position) =>
+              position >= start && position <= end ? position - start : -1;
+            return (
+              <Word
+                key={start}
+                text={words[index]}
+                typed={typed.slice(start, end + 1)}
+                caretAt={inWord(cursor)}
+                ghostAt={inWord(ghostCursor)}
+                last={index === words.length - 1}
+              />
+            );
+          })}
+          {focused && caret && (
+            <div
+              className="smooth-caret"
+              data-streak={effects ? streakLevel(combo) : 0}
+              aria-hidden="true"
+              style={{
+                transform: `translate(${caret.x}px, ${caret.y}px)`,
+                height: caret.h,
+              }}
             />
-          );
-        })}
-        {focused && caret && (
-          <div
-            className="smooth-caret"
-            aria-hidden="true"
-            style={{
-              transform: `translate(${caret.x}px, ${caret.y}px)`,
-              height: caret.h,
-            }}
-          />
-        )}
+          )}
+        </div>
       </div>
-    </div>
+      {/* Outside the clipped text, so keycaps can jump above the first line. */}
+      <div className="typing-effects" ref={layerRef} aria-hidden="true" />
+    </>
   );
 }
 

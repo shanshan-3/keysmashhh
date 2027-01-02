@@ -1031,10 +1031,79 @@ kbd {
   left: 0;
   top: 0;
   width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
   pointer-events: none;
   transition: transform 80ms linear;
+}
+.smooth-caret::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1px;
+  background: var(--accent);
+}
+/* A tail of color behind the caret that grows with the streak. */
+.smooth-caret::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 auto;
+  width: 84px;
+  background: linear-gradient(to left, var(--accent), transparent);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 200ms linear;
+}
+.smooth-caret[data-streak="1"]::before {
+  opacity: 0.18;
+  transform: scaleX(0.35);
+}
+.smooth-caret[data-streak="2"]::before {
+  opacity: 0.24;
+  transform: scaleX(0.65);
+}
+.smooth-caret[data-streak="3"]::before {
+  opacity: 0.3;
+  transform: none;
+}
+.typing-effects {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.typing-effects i {
+  position: absolute;
+  pointer-events: none;
+}
+.typed-cap {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--key-cream);
+  box-shadow: 0 3px 0 var(--key-cream-side);
+  color: var(--key-cream-text);
+  font: 700 11px/1 var(--font);
+  text-transform: uppercase;
+}
+.typed-cap:empty {
+  width: 13px;
+  height: 13px;
+  border-radius: 4px;
+}
+.typed-cap[data-tone="green"] {
+  background: var(--key-green);
+  box-shadow: 0 3px 0 var(--key-green-side);
+  color: var(--key-green-text);
+}
+.typed-miss {
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--danger);
+  border-radius: 8px;
 }
 .test-progress {
   position: absolute;

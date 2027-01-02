@@ -1274,6 +1274,7 @@ export default function App() {
           <TypingText
             words={words}
             typed={run.typed}
+            combo={run.combo}
             ghostCursor={ghostCursor}
             focused={focused}
             unblurred={fixedLocked}

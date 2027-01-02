@@ -16,6 +16,7 @@ The app includes:
 - A 3D keyboard on larger screens whose keys move as you type, with an on/off setting, mistake flash on wrong keys, and an optional next-key hint. Between tests you can click its keys. See [model credits](public/models/CREDITS.txt).
 - Six key color sets (Forest, Ember, Rose, Ocean, Plum, Mono) that repaint the 3D keyboard, keycaps, accent, charts, and share card.
 - Key-shaped controls, a streak counter for correct letters in a row, and small animations that an Animations switch or the device setting turns off.
+- Typing effects: keycaps jump from each letter, finished words ripple, mistakes shake, and the caret grows a tail with your streak. They have their own switch.
 - A focus view that hides the settings while a test is running.
 - Results with speed, accuracy, steadiness, a speed chart that marks your mistakes, and the keys you missed.
 - Past-run browsing with mode filters, 20 runs per page, individual run charts, and Newer/Older controls.
@@ -56,7 +57,7 @@ Vite provides the development server and builds the application into static file
 
 ### Local persistence
 
-Browser local storage holds recent runs, standard personal bests, the number of tests finished each day, the applied custom text and timer, and key sound, key color, 3D keyboard and animation settings. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
+Browser local storage holds recent runs, standard personal bests, the number of tests finished each day, the applied custom text and timer, and key sound, key color, 3D keyboard, animation and typing effect settings. Run history falls back to memory for the current session when storage cannot be written. Custom practice remains on the device and is excluded from standard records and cloud saving.
 
 ### Authentication and cloud data
 

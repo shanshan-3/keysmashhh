@@ -1,13 +1,15 @@
 import { useSyncExternalStore } from "react";
 
 const ANIMATIONS_KEY = "keysmash-animations-v1";
+const EFFECTS_KEY = "keysmash-typing-effects-v1";
 const system = window.matchMedia("(prefers-reduced-motion: reduce)");
 const listeners = new Set();
-let on = load();
+let on = load(ANIMATIONS_KEY);
+let effectsOn = load(EFFECTS_KEY);
 
-function load() {
+function load(key) {
   try {
-    return globalThis.localStorage.getItem(ANIMATIONS_KEY) !== "off";
+    return globalThis.localStorage.getItem(key) !== "off";
   } catch {
     return true;
   }
@@ -29,14 +31,23 @@ export const reducedMotion = {
   removeEventListener: (_type, notify) => listeners.delete(notify),
 };
 
-function toggleAnimations() {
-  on = !on;
+function save(key, value) {
   try {
-    globalThis.localStorage.setItem(ANIMATIONS_KEY, on ? "on" : "off");
+    globalThis.localStorage.setItem(key, value ? "on" : "off");
   } catch {
     // The choice still applies for this visit.
   }
   apply();
+}
+
+function toggleAnimations() {
+  on = !on;
+  save(ANIMATIONS_KEY, on);
+}
+
+function toggleEffects() {
+  effectsOn = !effectsOn;
+  save(EFFECTS_KEY, effectsOn);
 }
 
 function subscribe(notify) {
@@ -48,6 +59,14 @@ export function useAnimations() {
   useSyncExternalStore(subscribe, () => reducedMotion.matches);
   // The device setting always wins, so there is nothing to choose then.
   return { supported: !system.matches, on, toggle: toggleAnimations };
+}
+
+export function useTypingEffects() {
+  const on = useSyncExternalStore(
+    subscribe,
+    () => effectsOn && !reducedMotion.matches,
+  );
+  return { on, toggle: toggleEffects };
 }
 
 export function playMotion(element, frames, options) {
