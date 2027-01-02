@@ -114,7 +114,9 @@ const PAGE_TITLES = {
 
 const idleRun = () => ({
   typed: "",
+  // Characters typed and how many were wrong. Backspace counts as neither.
   presses: 0,
+  mistakes: 0,
   startedAt: null,
   lastKeyAt: null,
   now: Date.now(),
@@ -387,6 +389,7 @@ export default function App() {
   const live = scoreRun({
     correctChars: correctCount(target, run.typed),
     keystrokes: run.presses,
+    mistakes: run.mistakes,
     seconds: Math.max(elapsed, 0.5),
   });
   const active = run.startedAt !== null && !run.result;
@@ -485,7 +488,12 @@ export default function App() {
       Math.min(limits.seconds ?? Infinity, (at - current.startedAt) / 1000),
     );
     const correctChars = correctCount(target, typed);
-    const score = scoreRun({ correctChars, keystrokes: presses, seconds });
+    const score = scoreRun({
+      correctChars,
+      keystrokes: presses,
+      mistakes: current.mistakes,
+      seconds,
+    });
     const samples = sampleProgress(samplesRef.current, {
       seconds,
       correctChars,
@@ -519,7 +527,7 @@ export default function App() {
       id: crypto.randomUUID(),
       created_at: new Date(at).toISOString(),
       raw: Math.round(presses / 5 / (seconds / 60)),
-      consistency: consistencyFromSamples(samples.map((sample) => sample.net)),
+      consistency: consistencyFromSamples(samples),
     };
     const saved = saveRun(entry);
     const fullResult = { ...entry, ...saved };
@@ -975,7 +983,6 @@ export default function App() {
       updateRun({
         ...current,
         typed: next,
-        presses: current.presses + 1,
         lastKeyAt: at,
         now: at,
       });
@@ -1001,7 +1008,7 @@ export default function App() {
     next = current.typed + added;
     const pressed = lastPressedRef.current;
     lastPressedRef.current = null;
-    let { combo, bestCombo, reach } = current;
+    let { combo, bestCombo, reach, mistakes } = current;
     for (let i = 0; i < added.length; i++) {
       const pos = current.typed.length + i;
       const expected = target[pos];
@@ -1023,6 +1030,7 @@ export default function App() {
         lastLetterRef.current = { pos, at };
       } else lastLetterRef.current = null;
       if (added[i] !== expected) {
+        mistakes += 1;
         missedRef.current[key] = (missedRef.current[key] || 0) + 1;
         if (expected !== " ") {
           const start = target.lastIndexOf(" ", pos) + 1;
@@ -1048,6 +1056,7 @@ export default function App() {
       ...current,
       typed: next,
       presses: current.presses + added.length,
+      mistakes,
       startedAt: current.startedAt ?? at,
       lastKeyAt: at,
       now: at,

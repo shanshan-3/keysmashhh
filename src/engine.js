@@ -113,13 +113,16 @@ export function decorateWords(
   return decorated;
 }
 
-export function scoreRun({ correctChars, keystrokes, seconds }) {
+// Keystrokes are the characters typed, never Backspace. A fixed mistake still
+// counts as one, but fixing it costs no more accuracy than leaving it.
+export function scoreRun({ correctChars, keystrokes, mistakes, seconds }) {
   const minutes = seconds / 60;
   const wpm = minutes > 0 ? Math.round(correctChars / 5 / minutes) : 0;
   const acc =
     keystrokes === 0
       ? 100
-      : Math.round((correctChars / keystrokes) * 1000) / 10;
+      : // Rounded down, so only a test without mistakes shows 100%.
+        Math.floor(((keystrokes - mistakes) * 1000) / keystrokes) / 10;
   return { wpm, acc };
 }
 
@@ -176,12 +179,20 @@ export function sampleProgress(
   ];
 }
 
+// How even the speed was from second to second.
 export function consistencyFromSamples(samples) {
-  if (samples.length < 2) return 100;
-  const mean = samples.reduce((a, b) => a + b, 0) / samples.length;
+  // A test rarely ends on a full second, and the speed of a tiny last slice
+  // means nothing.
+  const speeds = samples
+    .filter(
+      ({ second }, index) => second - (samples[index - 1]?.second ?? 0) >= 0.5,
+    )
+    .map(({ net }) => net);
+  if (speeds.length < 2) return 100;
+  const mean = speeds.reduce((a, b) => a + b, 0) / speeds.length;
   if (mean <= 0) return 0;
   const variance =
-    samples.reduce((a, b) => a + (b - mean) * (b - mean), 0) / samples.length;
+    speeds.reduce((a, b) => a + (b - mean) * (b - mean), 0) / speeds.length;
   return Math.max(
     0,
     Math.min(100, Math.round(100 * (1 - Math.sqrt(variance) / mean))),
