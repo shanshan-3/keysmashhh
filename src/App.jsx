@@ -53,6 +53,7 @@ import {
 } from "./weakKeys.js";
 import { quoteAt } from "./quotes.js";
 import { codesForChar } from "./keyCodes.js";
+import { digitRoom } from "./digitRoom.js";
 import Stats from "./Stats.jsx";
 import PublicProfile from "./PublicProfile.jsx";
 import OwnerProfile from "./OwnerProfile.jsx";
@@ -1240,14 +1241,16 @@ export default function App() {
     limits.seconds && active && secondsLeft > 0 && secondsLeft <= 5
       ? secondsLeft
       : null;
+  const clockValue = limits.seconds ? secondsLeft : completedWords;
   const liveStrip = (
     <div className="live-strip">
       <div className="clock">
         <strong
           key={lastSeconds ?? "clock"}
           className={lastSeconds ? "clock-tick" : undefined}
+          style={digitRoom(clockValue)}
         >
-          {limits.seconds ? secondsLeft : completedWords}
+          {clockValue}
         </strong>
         <span>
           {limits.seconds ? "seconds left" : `of ${limits.words} words`}
@@ -1256,12 +1259,12 @@ export default function App() {
       <dl className="live-metrics">
         <div>
           <dt>WPM</dt>
-          <dd>{live.wpm}</dd>
+          <dd style={digitRoom(live.wpm)}>{live.wpm}</dd>
         </div>
         <div>
           <dt>Accuracy</dt>
           <dd>
-            {live.acc}
+            <span style={digitRoom(live.acc)}>{live.acc}</span>
             <small>%</small>
           </dd>
         </div>

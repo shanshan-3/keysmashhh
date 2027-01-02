@@ -9,7 +9,7 @@ import {
   Tooltip,
   Filler,
 } from "chart.js";
-import { chartColor } from "./chartTheme.js";
+import { chartColor, chartFont } from "./chartTheme.js";
 import useColorScheme from "./useColorScheme.js";
 import { reducedMotion } from "./motion.js";
 
@@ -57,7 +57,7 @@ export default function LineChart({
 
   useEffect(() => {
     const motion = reducedMotion;
-    const font = { family: "Geist, sans-serif", size: 12 };
+    const font = chartFont;
     const chart = new Chart(canvas.current, {
       type: "line",
       plugins: [guide],

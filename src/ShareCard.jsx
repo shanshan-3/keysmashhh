@@ -86,8 +86,8 @@ export default function ShareCard({
     const fonts = document.fonts;
     if (fonts?.ready) {
       Promise.allSettled([
-        fonts.load('600 48px "Geist"'),
-        fonts.load('500 24px "Geist"'),
+        fonts.load('600 48px "Fredoka"'),
+        fonts.load('500 24px "Fredoka"'),
         fonts.ready,
       ]).then(() => {
         if (!cancelled && canvasRef.current) {

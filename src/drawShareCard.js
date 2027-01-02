@@ -5,7 +5,7 @@ import { formatMode } from "./history.js";
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
-const FONT = '"Geist", -apple-system, "Segoe UI", sans-serif';
+const FONT = '"Fredoka", ui-rounded, -apple-system, "Segoe UI", sans-serif';
 // The card is a close-up of the keyboard, so everything sits on a key.
 const MARGIN = 36;
 const GAP = 12;

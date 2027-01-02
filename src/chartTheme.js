@@ -1,3 +1,9 @@
+export const chartFont = {
+  family: "Fredoka, sans-serif",
+  size: 12,
+  weight: 500,
+};
+
 export function chartColor(name) {
   return getComputedStyle(document.documentElement)
     .getPropertyValue(name)
@@ -7,7 +13,7 @@ export function chartColor(name) {
 export function chartScales(x, { min = 0, max, ticks }) {
   const muted = chartColor("--muted");
   const rule = chartColor("--line");
-  const font = { family: "Geist, sans-serif", size: 12 };
+  const font = chartFont;
   return {
     x: {
       ...x,

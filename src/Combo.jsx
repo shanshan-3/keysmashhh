@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { digitRoom } from "./digitRoom.js";
 
 const SHOWN_FROM = 20;
 const MILESTONE = 50;
@@ -21,7 +22,9 @@ export default function Combo({ value }) {
         className={shown >= MILESTONE ? "combo-milestone" : undefined}
         key={Math.floor(shown / MILESTONE)}
       >
-        <strong key={shown}>{shown}</strong>
+        <strong key={shown} style={digitRoom(shown)}>
+          {shown}
+        </strong>
       </span>{" "}
       in a row
     </p>

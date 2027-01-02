@@ -33,8 +33,7 @@
   --accent-side: #2f4a2b;
   --key-depth: 3px;
 
-  --font: "Geist", -apple-system, "Segoe UI", sans-serif;
-  --mono: "Geist Mono", ui-monospace, monospace;
+  --font: "Fredoka", ui-rounded, -apple-system, "Segoe UI", sans-serif;
   --text-sm: 14px;
   --text-base: 16px;
   --text-lg: 19px;
@@ -58,7 +57,7 @@
   color-scheme: light dark;
   font-family: var(--font);
   font-size: var(--text-base);
-  font-weight: 400;
+  font-weight: 500;
   color: var(--text);
   background: var(--canvas);
   font-synthesis: none;
@@ -286,13 +285,13 @@ h1,
 h2,
 h3 {
   font-weight: 600;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   line-height: 1.15;
   text-wrap: balance;
 }
 h1 {
   font-size: clamp(34px, 4vw, 48px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 h2 {
@@ -335,7 +334,7 @@ p {
   padding: 0;
   font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: 1;
   min-height: 44px;
 }
@@ -586,6 +585,7 @@ kbd {
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, currentColor 14%, transparent);
   box-shadow: 0 2px 0 color-mix(in srgb, currentColor 26%, transparent);
+  font-family: inherit;
   font-size: 13px;
   white-space: nowrap;
 }
@@ -913,11 +913,11 @@ kbd {
   color: var(--text);
   font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   line-height: 1.1;
 }
-.clock strong {
-  min-width: 2ch;
+.live-metrics dd > span {
+  display: inline-block;
 }
 .live-metrics small {
   font-size: var(--text-lg);
@@ -979,8 +979,13 @@ kbd {
   height: 6em;
   overflow: hidden;
   color: var(--text);
-  font-family: var(--mono);
+  /* Typed letters stand alone, so pairs must not tuck in before that. */
+  font-kerning: none;
+  font-variant-ligatures: none;
   font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  word-spacing: 0.12em;
   line-height: 2;
   overflow-wrap: anywhere;
 }
@@ -1326,7 +1331,7 @@ kbd {
   margin-top: 4px;
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .result-meta {
@@ -1397,7 +1402,7 @@ kbd {
   line-height: 1.35;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .chart-heading h3 {
@@ -1440,13 +1445,13 @@ kbd {
 .trend-card strong {
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 .trend-card small {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: 0;
 }
 .trend-card p {
@@ -1505,7 +1510,7 @@ kbd {
 .bests-groups strong {
   font-size: 28px;
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   line-height: 1.2;
 }
 .bests-groups :is(.bests-name, small) {
@@ -1538,7 +1543,7 @@ kbd {
 .day-map b {
   height: 20px;
   background: none;
-  font-weight: 400;
+  font-weight: 500;
 }
 .day-map .to-come {
   background: none;
@@ -1615,7 +1620,7 @@ td {
 thead th {
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: 500;
 }
 /* Phones wrap the cells so speed and accuracy stay on screen. */
 @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
@@ -1671,13 +1676,11 @@ thead th {
   border-radius: 8px;
   background: var(--fill);
   color: var(--text);
-  font-family: var(--mono);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 .missed-word-chip small {
   color: var(--muted);
-  font-family: var(--font);
   font-size: 13px;
 }
 .key-chips {
@@ -1894,7 +1897,7 @@ thead th {
   margin-top: 4px;
   font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
@@ -1982,7 +1985,7 @@ thead th {
 .record-wpm {
   font-size: var(--text-2xl);
   font-weight: 600;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
 }
@@ -1991,7 +1994,7 @@ thead th {
   margin-top: 4px;
   letter-spacing: 0;
   font-size: var(--text-sm);
-  font-weight: 400;
+  font-weight: 500;
 }
 .record-accuracy,
 .record-race {
@@ -2732,7 +2735,7 @@ thead th {
   .live-metrics dd {
     font-size: 22px;
     line-height: 1.05;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     white-space: nowrap;
   }
   .clock span,
