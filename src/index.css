@@ -570,10 +570,22 @@ select,
   background: var(--surface);
   color: var(--text);
 }
+/* The browser's own arrow sticks to the edge, so the list gets one that leaves
+   the same room on both sides. */
 select {
+  appearance: none;
+  padding-inline: 14px 38px;
   border-color: transparent;
-  background: var(--fill);
+  background: var(--fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2365656a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+    right 13px center / 16px no-repeat;
+  text-overflow: ellipsis;
   cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23a1a1a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  }
 }
 input::placeholder {
   color: var(--muted);
