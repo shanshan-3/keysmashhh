@@ -19,7 +19,7 @@ The app includes:
 - Backspace fixes the word being typed. Finished words cannot be changed.
 - Typing effects: keycaps jump from each letter, finished words ripple, mistakes shake, and the caret grows a tail with your streak. They have their own switch.
 - A focus view that hides the settings while a test is running.
-- Results with speed, accuracy, steadiness, a speed chart that marks your mistakes, and the keys you missed.
+- Short results on one screen: your speed on keycaps, how it compares with your usual, accuracy, mistakes, steadiness, best streak, and a slim speed chart. The words and keys you missed open under "See details".
 - Past-run browsing with mode filters, 20 runs per page, individual run charts, and Newer/Older controls.
 - Progress in plain words: whether you are getting faster, speed and accuracy charts of your last 20 tests, your best for every standard test, a keyboard map of the keys that trip you up, and a calendar of the days you practiced.
 - Optional Google and email magic-link login, session restoration, and cloud saving for standard runs.

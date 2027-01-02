@@ -82,10 +82,10 @@ export function ghostPosition(ghost, seconds) {
 export function ghostOutcome(result, ghost) {
   const difference = result.wpm - ghost.wpm || result.acc - ghost.accuracy;
   return difference > 0
-    ? "You beat the ghost."
+    ? "You beat the ghost"
     : difference < 0
-      ? "The ghost finished ahead."
-      : "You tied the ghost.";
+      ? "The ghost finished ahead"
+      : "You tied the ghost";
 }
 
 export function ghostPace(ghost) {

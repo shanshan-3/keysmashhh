@@ -1559,6 +1559,8 @@ export default function App() {
             : focusKeys.length
               ? `Practicing the keys you miss most: ${focusKeys.join(", ").toUpperCase()}.`
               : "No missed keys yet. They show up here after a test with a few mistakes.";
+  // A finished test shows only its score. Typing again brings these back.
+  const settingsShown = !result || page === "daily";
   const phoneSummary = formatPhoneSettingsSummary({
     missed,
     missedCount: missedPractice?.length ?? 0,
@@ -1697,118 +1699,125 @@ export default function App() {
             <div
               className={`test-workspace${result ? " is-result" : active ? " is-running" : ""}`}
             >
-              <div className="test-console">
-                {(challengedHandle || ghost) && (
-                  <div className="test-heading">
-                    <h1 tabIndex={-1}>
-                      {challengedHandle
-                        ? `Race ${challengedHandle}`
-                        : "Race your best"}
-                    </h1>
-                  </div>
-                )}
-                <div className="settings-fold">
-                  <div className="settings-fold-inner">
-                    {page === "daily" ? (
-                      <DailyPanel
-                        dateKey={dailyDate}
-                        scores={dailyScores}
-                        now={dailyNow}
-                        result={result}
-                        outcome={dailyOutcome}
-                        keyboardView={keyboardView}
-                        running={active}
-                        onKeyboardDone={() => inputRef.current?.focus()}
-                      />
-                    ) : isPhone ? (
-                      <>
-                        {ghost ? (
-                          <div className="test-settings">
-                            <p className="race-limits">
-                              {formatMode(ghost.mode)}
-                            </p>
-                            <KeyboardMenu
-                              view={keyboardView}
-                              running={active}
-                              onDone={() => inputRef.current?.focus()}
-                            />
-                          </div>
-                        ) : (
-                          <div className="phone-settings-row">
-                            <button
-                              ref={optionsTriggerRef}
-                              type="button"
-                              className="phone-options-trigger"
-                              aria-haspopup="dialog"
-                              aria-expanded={optionsOpen}
-                              onClick={() => setOptionsOpen(true)}
-                            >
-                              <span className="phone-options-summary">
-                                {phoneSummary}
-                              </span>
-                              <span className="phone-options-action">
-                                Options
-                              </span>
-                            </button>
-                            <KeyboardMenu
-                              view={keyboardView}
-                              running={active}
-                              onDone={() => inputRef.current?.focus()}
-                            />
-                          </div>
-                        )}
-                        {!standard && (
-                          <p className="settings-note">{settingsNote}</p>
-                        )}
-                        {!ghost && (
-                          <OptionsDialog
-                            open={optionsOpen}
-                            triggerRef={optionsTriggerRef}
-                            onClose={() => setOptionsOpen(false)}
-                            onFocusTyping={(forceEnable) => {
-                              const input = inputRef.current;
-                              if (!input) return;
-                              if (forceEnable) input.disabled = false;
-                              if (!input.disabled) input.focus();
-                            }}
-                            settingsProps={settingsProps}
-                          />
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div className="test-settings">
-                          {ghost ? (
-                            <p className="race-limits">
-                              {formatMode(ghost.mode)}
-                            </p>
-                          ) : (
-                            <TestSettings {...settingsProps} variant="bar" />
-                          )}
-                          <KeyboardMenu
-                            view={keyboardView}
+              {(settingsShown || ghost) && (
+                <div className="test-console">
+                  {(challengedHandle || ghost) && (
+                    <div className="test-heading">
+                      <h1 tabIndex={-1}>
+                        {challengedHandle
+                          ? `Race ${challengedHandle}`
+                          : "Race your best"}
+                      </h1>
+                    </div>
+                  )}
+                  {settingsShown && (
+                    <div className="settings-fold">
+                      <div className="settings-fold-inner">
+                        {page === "daily" ? (
+                          <DailyPanel
+                            dateKey={dailyDate}
+                            scores={dailyScores}
+                            now={dailyNow}
+                            result={result}
+                            outcome={dailyOutcome}
+                            keyboardView={keyboardView}
                             running={active}
-                            onDone={() => inputRef.current?.focus()}
+                            onKeyboardDone={() => inputRef.current?.focus()}
                           />
-                        </div>
-                        {!standard && (
-                          <p className="settings-note">{settingsNote}</p>
+                        ) : isPhone ? (
+                          <>
+                            {ghost ? (
+                              <div className="test-settings">
+                                <p className="race-limits">
+                                  {formatMode(ghost.mode)}
+                                </p>
+                                <KeyboardMenu
+                                  view={keyboardView}
+                                  running={active}
+                                  onDone={() => inputRef.current?.focus()}
+                                />
+                              </div>
+                            ) : (
+                              <div className="phone-settings-row">
+                                <button
+                                  ref={optionsTriggerRef}
+                                  type="button"
+                                  className="phone-options-trigger"
+                                  aria-haspopup="dialog"
+                                  aria-expanded={optionsOpen}
+                                  onClick={() => setOptionsOpen(true)}
+                                >
+                                  <span className="phone-options-summary">
+                                    {phoneSummary}
+                                  </span>
+                                  <span className="phone-options-action">
+                                    Options
+                                  </span>
+                                </button>
+                                <KeyboardMenu
+                                  view={keyboardView}
+                                  running={active}
+                                  onDone={() => inputRef.current?.focus()}
+                                />
+                              </div>
+                            )}
+                            {!standard && (
+                              <p className="settings-note">{settingsNote}</p>
+                            )}
+                            {!ghost && (
+                              <OptionsDialog
+                                open={optionsOpen}
+                                triggerRef={optionsTriggerRef}
+                                onClose={() => setOptionsOpen(false)}
+                                onFocusTyping={(forceEnable) => {
+                                  const input = inputRef.current;
+                                  if (!input) return;
+                                  if (forceEnable) input.disabled = false;
+                                  if (!input.disabled) input.focus();
+                                }}
+                                settingsProps={settingsProps}
+                              />
+                            )}
+                          </>
+                        ) : (
+                          <>
+                            <div className="test-settings">
+                              {ghost ? (
+                                <p className="race-limits">
+                                  {formatMode(ghost.mode)}
+                                </p>
+                              ) : (
+                                <TestSettings
+                                  {...settingsProps}
+                                  variant="bar"
+                                />
+                              )}
+                              <KeyboardMenu
+                                view={keyboardView}
+                                running={active}
+                                onDone={() => inputRef.current?.focus()}
+                              />
+                            </div>
+                            {!standard && (
+                              <p className="settings-note">{settingsNote}</p>
+                            )}
+                            {custom && (
+                              <CustomTextEditor
+                                draft={customDraft}
+                                onDraftChange={setCustomDraft}
+                                error={customError}
+                                status={customSetupStatus}
+                                onApply={() => applyCustomText()}
+                              />
+                            )}
+                          </>
                         )}
-                        {custom && (
-                          <CustomTextEditor
-                            draft={customDraft}
-                            onDraftChange={setCustomDraft}
-                            error={customError}
-                            status={customSetupStatus}
-                            onApply={() => applyCustomText()}
-                          />
-                        )}
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </div>
+                  )}
+                  {!result && liveStrip}
                 </div>
-                {!result && liveStrip}
-              </div>
+              )}
               {!result ? (
                 renderTypingStage({
                   raceTrack: ghost ? (
@@ -1832,6 +1841,13 @@ export default function App() {
                   result={result}
                   ghost={ghost}
                   challengedHandle={challengedHandle}
+                  testLabel={
+                    page === "daily"
+                      ? null
+                      : quote
+                        ? `From ${quote.source} by ${quote.author}`
+                        : formatMode(result.mode)
+                  }
                   pb={pb}
                   streak={run.bestCombo}
                   celebrate={

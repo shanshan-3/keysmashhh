@@ -1,3 +1,4 @@
+import { AVERAGE_RUNS } from "./chartMath.js";
 import { recordActivity } from "./activity.js";
 import { parseMode } from "./engine.js";
 
@@ -81,12 +82,21 @@ export function oldBest(
     .sort((a, b) => b.wpm - a.wpm || b.acc - a.acc)[0];
 }
 
+// The average of the latest tests of this type, once there are enough to tell.
+function usualSpeed(runs, key) {
+  const latest = runs
+    .filter((entry) => bestKey(entry.mode, entry.word_set_version) === key)
+    .slice(0, AVERAGE_RUNS);
+  if (latest.length < 3) return null;
+  return Math.round(
+    latest.reduce((sum, entry) => sum + entry.wpm, 0) / latest.length,
+  );
+}
+
 export function saveRun(run) {
   recordActivity(run);
-  const runs = [
-    run,
-    ...loadHistory().filter((entry) => entry.id !== run.id),
-  ].slice(0, 50);
+  const earlier = loadHistory().filter((entry) => entry.id !== run.id);
+  const runs = [run, ...earlier].slice(0, 50);
   const pbs = loadPbs();
   const practice = isPracticeMode(run.mode);
   const key = bestKey(run.mode, run.word_set_version);
@@ -108,7 +118,7 @@ export function saveRun(run) {
     persisted = false;
     sessionOnly = true;
   }
-  return { previous, isBest, persisted };
+  return { previous, isBest, persisted, usual: usualSpeed(earlier, key) };
 }
 
 export function formatMode(mode) {
